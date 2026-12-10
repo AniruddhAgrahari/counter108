@@ -1,0 +1,1598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="description" content="Minimal OLED Naam Jap & Mantra Counter PWA" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <meta name="apple-mobile-web-app-title" content="Naam Jap" />
+
+  <title>Naam Jap</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #0d0d0d;
+      --surface-elevated: #161616;
+      --border: #222222;
+      --text-primary: #f4f4f5;
+      --text-secondary: #8e8e93;
+      --text-muted: #52525b;
+      --danger: #ef4444;
+      --accent: #e68a2e;
+      --accent-soft: rgba(230, 138, 46, 0.14);
+      --accent-glow: rgba(230, 138, 46, 0.35);
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Devanagari", "Kohinoor Devanagari", Roboto, sans-serif;
+    }
+
+    [data-accent="gold"] {
+      --accent: #d4a359;
+      --accent-soft: rgba(212, 163, 89, 0.14);
+      --accent-glow: rgba(212, 163, 89, 0.35);
+    }
+
+    [data-accent="teal"] {
+      --accent: #2dd4bf;
+      --accent-soft: rgba(45, 212, 191, 0.12);
+      --accent-glow: rgba(45, 212, 191, 0.3);
+    }
+
+    [data-accent="mono"] {
+      --accent: #d4d4d8;
+      --accent-soft: rgba(212, 212, 216, 0.12);
+      --accent-glow: rgba(212, 212, 216, 0.25);
+    }
+
+    .app.incognito-active {
+      --accent: #a1a1aa;
+      --accent-soft: rgba(161, 161, 170, 0.12);
+      --accent-glow: rgba(161, 161, 170, 0.25);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      background-color: var(--bg);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+
+    /* Hidden iOS Safari 17.4+ Taptic Engine Switch */
+    .ios-haptic-bridge {
+      position: fixed;
+      top: -100px;
+      left: -100px;
+      width: 1px;
+      height: 1px;
+      opacity: 0.001;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 520px;
+      margin: 0 auto;
+      padding: env(safe-area-inset-top, 12px) 16px env(safe-area-inset-bottom, 16px);
+      position: relative;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 8px;
+      z-index: 10;
+      transition: opacity 0.35s ease;
+    }
+
+    .mantra-selector-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      padding: 9px 14px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      cursor: pointer;
+      max-width: 52%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mantra-selector-btn span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .icon-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .icon-btn.active {
+      color: var(--accent);
+      border-color: var(--accent-soft);
+      background: var(--accent-soft);
+    }
+
+    .icon-btn:active, .mantra-selector-btn:active, .pill-btn:active {
+      transform: scale(0.94);
+    }
+
+    .main-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-evenly;
+      padding: 10px 0;
+      position: relative;
+    }
+
+    .mantra-display {
+      text-align: center;
+      padding: 0 12px;
+      max-width: 100%;
+      transition: opacity 0.35s ease;
+    }
+
+    .mantra-title {
+      font-size: clamp(1.55rem, 6.5vw, 2.25rem);
+      font-weight: 600;
+      line-height: 1.35;
+      color: var(--accent);
+      letter-spacing: 0.01em;
+      word-break: break-word;
+    }
+
+    .mantra-subtitle {
+      margin-top: 4px;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    .stats-strip {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      transition: opacity 0.35s ease;
+    }
+
+    .stat-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .stat-pill strong {
+      color: var(--text-primary);
+      font-weight: 600;
+      margin-left: 4px;
+    }
+
+    /* Incognito Public Disguise Header */
+    .incognito-display {
+      display: none;
+      width: 100%;
+      max-width: 340px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      text-align: left;
+    }
+
+    .incognito-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .incognito-title {
+      font-size: 1.02rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .incognito-badge {
+      font-size: 0.7rem;
+      color: #71717a;
+      background: #18181b;
+      border: 1px solid #27272a;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .incognito-sub {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    .incognito-meta {
+      display: flex;
+      gap: 14px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid #18181b;
+      font-size: 0.74rem;
+      color: #71717a;
+    }
+
+    .app.incognito-active .mantra-display { display: none; }
+    .app.incognito-active .incognito-display { display: block; }
+    .app.incognito-active .progress-ring,
+    .app.incognito-active .count-mode-label,
+    .app.incognito-active .count-sub-info { display: none; }
+
+    .counter-wrapper {
+      position: relative;
+      width: min(72vw, 285px);
+      height: min(72vw, 285px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .progress-ring {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+      pointer-events: none;
+    }
+
+    .ring-track {
+      fill: none;
+      stroke: #18181b;
+      stroke-width: 5;
+    }
+
+    .ring-progress {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 5;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.2s ease;
+    }
+
+    .counter-btn {
+      width: calc(100% - 22px);
+      height: calc(100% - 22px);
+      border-radius: 50%;
+      background: radial-gradient(circle at 50% 35%, #111111 0%, #050505 68%, #000000 100%);
+      border: 1px solid #1f1f23;
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      outline: none;
+      touch-action: manipulation;
+      transition: transform 0.08s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .counter-btn.pressed {
+      transform: scale(0.965);
+      border-color: var(--accent-glow);
+      box-shadow: 0 0 36px var(--accent-soft);
+    }
+
+    .counter-wrapper.mala-complete .counter-btn {
+      border-color: var(--accent);
+      box-shadow: 0 0 28px var(--accent-soft);
+    }
+
+    .counter-wrapper.mala-celebrate .ring-progress {
+      filter: drop-shadow(0 0 10px var(--accent));
+    }
+
+    .counter-wrapper.mala-celebrate .counter-btn {
+      box-shadow: 0 0 55px var(--accent-glow);
+    }
+
+    .count-mode-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .count-number {
+      font-size: clamp(3.2rem, 15vw, 4.6rem);
+      font-weight: 600;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+    }
+
+    .count-sub-info {
+      margin-top: 10px;
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .action-slot {
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .next-mala-btn {
+      display: none;
+      background: var(--accent);
+      color: #000000;
+      border: none;
+      border-radius: 999px;
+      padding: 11px 22px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 0 24px var(--accent-soft);
+      transition: transform 0.12s ease;
+    }
+
+    .next-mala-btn.visible {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .next-mala-btn.pulse { transform: scale(1.06); }
+
+    .app.incognito-active .next-mala-btn {
+      background: #27272a;
+      color: #f4f4f5;
+      border: 1px solid #3f3f46;
+      box-shadow: none;
+    }
+
+    .zen-hint {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .app.zen-active .zen-hint.visible { opacity: 0.7; }
+
+    .app.zen-active .top-bar,
+    .app.zen-active .bottom-bar,
+    .app.zen-active .stats-strip { opacity: 0.16; }
+
+    .app.zen-active .top-bar:hover,
+    .app.zen-active .bottom-bar:hover { opacity: 0.85; }
+
+    .bottom-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 6px;
+      z-index: 10;
+      transition: opacity 0.35s ease;
+    }
+
+    .pill-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      padding: 9px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    .pill-btn.active {
+      color: var(--accent);
+      border-color: var(--accent-soft);
+      background: var(--accent-soft);
+    }
+
+    .toast {
+      position: fixed;
+      top: calc(env(safe-area-inset-top, 12px) + 58px);
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: var(--surface-elevated);
+      border: 1px solid var(--accent);
+      color: var(--text-primary);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 100;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .sheet {
+      width: 100%;
+      max-width: 520px;
+      max-height: 85dvh;
+      background: #0a0a0a;
+      border-top: 1px solid var(--border);
+      border-radius: 22px 22px 0 0;
+      padding: 20px 18px calc(env(safe-area-inset-bottom, 16px) + 18px);
+      overflow-y: auto;
+      transform: translateY(24px);
+      transition: transform 0.25s ease;
+    }
+
+    .modal-backdrop.open .sheet { transform: translateY(0); }
+
+    .sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .sheet-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+
+    .close-btn {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 1.1rem;
+    }
+
+    .mantra-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .mantra-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .mantra-card.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .mantra-card-info { min-width: 0; flex: 1; }
+
+    .mantra-card-name {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mantra-card-meta {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      margin-top: 3px;
+    }
+
+    .mantra-card-actions { display: flex; gap: 6px; }
+
+    .mini-btn {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+
+    .mini-btn.danger {
+      color: var(--danger);
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+
+    .form-group { margin-bottom: 14px; }
+
+    .form-label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .form-input {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      color: var(--text-primary);
+      font-size: 0.96rem;
+      font-family: inherit;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .form-input:focus { border-color: var(--accent); }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .primary-btn {
+      width: 100%;
+      background: var(--accent);
+      color: #000000;
+      border: none;
+      border-radius: 12px;
+      padding: 13px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .secondary-btn {
+      width: 100%;
+      background: var(--surface-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .danger-btn {
+      width: 100%;
+      background: rgba(239, 68, 68, 0.14);
+      color: var(--danger);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .setting-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid #161618;
+      gap: 12px;
+    }
+
+    .setting-item:last-child { border-bottom: none; }
+    .setting-title { font-size: 0.92rem; color: var(--text-primary); }
+    .setting-desc { font-size: 0.76rem; color: var(--text-secondary); margin-top: 2px; }
+
+    .switch {
+      position: relative;
+      width: 46px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+
+    .switch input { opacity: 0; width: 0; height: 0; }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #222226;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      left: 3px;
+      top: 3px;
+      background: #e4e4e7;
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+
+    .switch input:checked + .slider { background: var(--accent); }
+    .switch input:checked + .slider::before { transform: translateX(20px); background: #000000; }
+
+    .swatches { display: flex; gap: 10px; }
+
+    .swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+    }
+
+    .swatch.active { border-color: #ffffff; transform: scale(1.1); }
+
+    .btn-stack { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Hidden iOS Safari 17.4+ Taptic Engine Bridge -->
+  <div class="ios-haptic-bridge" aria-hidden="true">
+    <input type="checkbox" id="iosHapticSwitch" switch tabindex="-1" />
+    <label for="iosHapticSwitch" id="iosHapticLabel"></label>
+  </div>
+
+  <div class="app" id="app">
+    <header class="top-bar no-count">
+      <button class="mantra-selector-btn" id="openMantrasBtn" aria-label="Select Mantra">
+        <svg id="selectorIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+        <span id="selectorLabel">Mantras</span>
+      </button>
+
+      <div class="icon-group">
+        <button class="icon-btn" id="incognitoToggleBtn" title="Incognito / Public Mode" aria-label="Incognito Mode"></button>
+        <button class="icon-btn" id="hapticToggleBtn" title="Toggle Haptic Feedback" aria-label="Toggle Haptic Feedback"></button>
+        <button class="icon-btn" id="zenToggleBtn" title="Zen / Tap Anywhere Mode" aria-label="Zen Mode">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+        <button class="icon-btn" id="openSettingsBtn" title="Settings" aria-label="Settings">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="main-area" id="mainArea">
+      <div class="mantra-display">
+        <div class="mantra-title" id="mantraTitle">ॐ नमः शिवाय</div>
+        <div class="mantra-subtitle" id="mantraSubtitle">Om Namah Shivaya</div>
+
+        <div class="stats-strip no-count">
+          <div class="stat-pill">Today<strong id="statToday">0</strong></div>
+          <div class="stat-pill">Malas<strong id="statMala">0</strong></div>
+          <div class="stat-pill">Total<strong id="statTotal">0</strong></div>
+        </div>
+      </div>
+
+      <div class="incognito-display no-count" aria-label="Tally Log">
+        <div class="incognito-header-row">
+          <div class="incognito-title">Daily Tally</div>
+          <span class="incognito-badge">Auto-saved</span>
+        </div>
+        <div class="incognito-sub">Quick item counter for inventory, habits, or focus intervals.</div>
+        <div class="incognito-meta">
+          <span>List: Default</span>
+          <span>Status: Active</span>
+        </div>
+      </div>
+
+      <div class="counter-wrapper" id="counterWrapper">
+        <svg class="progress-ring" viewBox="0 0 300 300" aria-hidden="true">
+          <circle class="ring-track" cx="150" cy="150" r="142"></circle>
+          <circle class="ring-progress" id="ringProgress" cx="150" cy="150" r="142"></circle>
+        </svg>
+
+        <button class="counter-btn" id="counterBtn" aria-label="Increment Count">
+          <span class="count-mode-label" id="countModeLabel">BEAD</span>
+          <span class="count-number" id="countNumber">0</span>
+          <span class="count-sub-info" id="countSubInfo">of 108</span>
+        </button>
+      </div>
+
+      <div class="action-slot no-count">
+        <button class="next-mala-btn" id="nextMalaBtn">Start Next Mala</button>
+        <div class="zen-hint" id="zenHint">Zen Mode • Tap anywhere to count</div>
+      </div>
+    </main>
+
+    <footer class="bottom-bar no-count">
+      <button class="pill-btn" id="undoBtn" aria-label="Undo last count">−1 Undo</button>
+
+      <button class="pill-btn" id="wakeLockBtn" aria-label="Keep Screen Awake">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <span id="wakeLockLabel">Awake</span>
+      </button>
+
+      <button class="pill-btn" id="openResetBtn" aria-label="Reset Counter">Reset</button>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Modal 1: Mantra Manager -->
+  <div class="modal-backdrop no-count" id="mantraModal">
+    <div class="sheet">
+      <div class="sheet-header">
+        <div class="sheet-title">Your Mantras</div>
+        <button class="close-btn" data-close="mantraModal" aria-label="Close">&times;</button>
+      </div>
+      <div class="mantra-list" id="mantraList"></div>
+      <button class="primary-btn" id="openAddMantraBtn">+ Add New Mantra</button>
+    </div>
+  </div>
+
+  <!-- Modal 2: Add / Edit Mantra -->
+  <div class="modal-backdrop no-count" id="editMantraModal">
+    <div class="sheet">
+      <div class="sheet-header">
+        <div class="sheet-title" id="editMantraTitle">New Mantra</div>
+        <button class="close-btn" data-close="editMantraModal" aria-label="Close">&times;</button>
+      </div>
+
+      <form id="mantraForm">
+        <input type="hidden" id="editMantraId" />
+        <div class="form-group">
+          <label class="form-label" for="inputMantraName">Mantra (Hindi / Sanskrit / English)</label>
+          <input class="form-input" id="inputMantraName" type="text" placeholder="e.g., राधा राधा or Om Namah Shivaya" required maxlength="100" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="inputMantraSub">Subtitle / Meaning (optional)</label>
+          <input class="form-input" id="inputMantraSub" type="text" placeholder="e.g., Radha Radha" maxlength="100" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="inputMalaSize">Stop at (Beads/Mala)</label>
+            <input class="form-input" id="inputMalaSize" type="number" min="1" max="10000" value="108" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="inputTotalCount">Lifetime Total</label>
+            <input class="form-input" id="inputTotalCount" type="number" min="0" value="0" required />
+          </div>
+        </div>
+        <button type="submit" class="primary-btn">Save Mantra</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 3: Settings & Backup -->
+  <div class="modal-backdrop no-count" id="settingsModal">
+    <div class="sheet">
+      <div class="sheet-header">
+        <div class="sheet-title">Settings</div>
+        <button class="close-btn" data-close="settingsModal" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="setting-item">
+        <div>
+          <div class="setting-title">Incognito / Public Mode</div>
+          <div class="setting-desc">Disguises UI as a plain Tally Counter for public places</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="settingIncognito" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="setting-item">
+        <div>
+          <div class="setting-title">Accent Theme</div>
+          <div class="setting-desc">Low-glare colors for OLED dark mode</div>
+        </div>
+        <div class="swatches" id="accentSwatches">
+          <button class="swatch" data-accent="saffron" style="background:#e68a2e" aria-label="Saffron"></button>
+          <button class="swatch" data-accent="gold" style="background:#d4a359" aria-label="Gold"></button>
+          <button class="swatch" data-accent="teal" style="background:#2dd4bf" aria-label="Teal"></button>
+          <button class="swatch" data-accent="mono" style="background:#d4d4d8" aria-label="Monochrome"></button>
+        </div>
+      </div>
+
+      <div class="setting-item">
+        <div>
+          <div class="setting-title">Tap Anywhere (Always On)</div>
+          <div class="setting-desc">Count by tapping anywhere in the center area</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="settingTapAnywhere" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="setting-item">
+        <div>
+          <div class="setting-title">Haptic Feedback</div>
+          <div class="setting-desc">Tactile vibration on every tap, double pulse at 108</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="settingHaptics" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="setting-item">
+        <div>
+          <div class="setting-title">Keep Screen Awake</div>
+          <div class="setting-desc">Prevent screen lock while chanting</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="settingWakeLock" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div style="margin-top: 18px;">
+        <div class="form-label">Backup & Restore (Offline JSON)</div>
+        <div class="btn-row">
+          <button class="secondary-btn" id="exportBtn">Export Backup</button>
+          <button class="secondary-btn" id="importBtn">Import Backup</button>
+        </div>
+        <input type="file" id="importFileInput" accept="application/json,.json" hidden />
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 4: Reset Confirmation -->
+  <div class="modal-backdrop no-count" id="resetModal">
+    <div class="sheet">
+      <div class="sheet-header">
+        <div class="sheet-title" id="resetModalTitle">Reset Counter</div>
+        <button class="close-btn" data-close="resetModal" aria-label="Close">&times;</button>
+      </div>
+      <p id="resetModalDesc" style="font-size:0.88rem; color:var(--text-secondary); line-height:1.5;"></p>
+      <div class="btn-stack">
+        <button class="secondary-btn" id="resetCurrentBtn">Restart Current Mala (0 / 108)</button>
+        <button class="secondary-btn" id="resetTodayBtn">Reset Today's Count</button>
+        <button class="danger-btn" id="resetAllBtn">Reset All-Time Count</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 5: Delete Mantra Confirmation -->
+  <div class="modal-backdrop no-count" id="deleteModal">
+    <div class="sheet">
+      <div class="sheet-header">
+        <div class="sheet-title">Delete Mantra?</div>
+        <button class="close-btn" data-close="deleteModal" aria-label="Close">&times;</button>
+      </div>
+      <p style="font-size:0.88rem; color:var(--text-secondary); line-height:1.5;">
+        Permanently delete <strong id="deleteMantraName" style="color:var(--text-primary);"></strong> and its saved count?
+      </p>
+      <div class="btn-row">
+        <button class="secondary-btn" data-close="deleteModal">Cancel</button>
+        <button class="danger-btn" id="confirmDeleteBtn">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'naam_jap_pwa_v1';
+      const RING_CIRCUMFERENCE = 2 * Math.PI * 142;
+
+      function getTodayDate() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function defaultState() {
+        const today = getTodayDate();
+        return {
+          mantras: [
+            { id: 'm_radha', name: 'राधा राधा', subtitle: 'Radha Radha', currentCount: 0, completedMalas: 0, totalCount: 0, todayCount: 0, lastDate: today, malaSize: 108 },
+            { id: 'm_shiva', name: 'ॐ नमः शिवाय', subtitle: 'Om Namah Shivaya', currentCount: 0, completedMalas: 0, totalCount: 0, todayCount: 0, lastDate: today, malaSize: 108 },
+            { id: 'm_ram', name: 'श्री राम जय राम जय जय राम', subtitle: 'Shri Ram Jai Ram Jai Jai Ram', currentCount: 0, completedMalas: 0, totalCount: 0, todayCount: 0, lastDate: today, malaSize: 108 }
+          ],
+          activeMantraId: 'm_radha',
+          settings: {
+            haptics: true,
+            wakeLock: true,
+            zenMode: false,
+            tapAnywhere: false,
+            incognito: false,
+            accent: 'saffron'
+          }
+        };
+      }
+
+      function normalizeMantra(m) {
+        const malaSize = Math.max(1, Number(m.malaSize) || 108);
+        const totalCount = Math.max(0, Number(m.totalCount) || 0);
+        const currentCount = typeof m.currentCount === 'number'
+          ? Math.min(malaSize, Math.max(0, m.currentCount))
+          : (totalCount % malaSize);
+        const completedMalas = typeof m.completedMalas === 'number'
+          ? Math.max(0, m.completedMalas)
+          : Math.floor(totalCount / malaSize);
+        return {
+          ...m,
+          malaSize,
+          totalCount,
+          currentCount,
+          completedMalas,
+          todayCount: Math.max(0, Number(m.todayCount) || 0),
+          lastDate: m.lastDate || getTodayDate()
+        };
+      }
+
+      let state = loadState();
+      let wakeLockSentinel = null;
+      let toastTimer = null;
+      let pendingDeleteId = null;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaultState();
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed.mantras) || parsed.mantras.length === 0) return defaultState();
+          const merged = {
+            ...defaultState(),
+            ...parsed,
+            mantras: parsed.mantras.map(normalizeMantra),
+            settings: { ...defaultState().settings, ...(parsed.settings || {}) }
+          };
+          if (!merged.mantras.some(m => m.id === merged.activeMantraId)) {
+            merged.activeMantraId = merged.mantras[0].id;
+          }
+          return merged;
+        } catch {
+          return defaultState();
+        }
+      }
+
+      function saveState() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      }
+
+      function getActiveMantra() {
+        let m = state.mantras.find(item => item.id === state.activeMantraId);
+        if (!m) {
+          m = state.mantras[0];
+          state.activeMantraId = m.id;
+        }
+        const today = getTodayDate();
+        if (m.lastDate !== today) {
+          m.todayCount = 0;
+          m.lastDate = today;
+          saveState();
+        }
+        return m;
+      }
+
+      // Cross-Platform Haptic Engine (Android Vibration API + iOS Taptic Switch)
+      const iosHapticLabel = document.getElementById('iosHapticLabel');
+
+      function triggerHaptic(type = 'tap') {
+        if (!state.settings.haptics) return;
+        if (typeof navigator.vibrate === 'function') {
+          try {
+            if (type === 'complete') navigator.vibrate([110, 70, 180]);
+            else if (type === 'stop') navigator.vibrate([25, 45, 25]);
+            else if (type === 'undo') navigator.vibrate(20);
+            else navigator.vibrate(35);
+            return;
+          } catch {}
+        }
+        if (iosHapticLabel) iosHapticLabel.click();
+      }
+
+      // Screen Wake Lock
+      async function syncWakeLock() {
+        const btn = document.getElementById('wakeLockBtn');
+        const label = document.getElementById('wakeLockLabel');
+
+        if (!('wakeLock' in navigator)) {
+          btn.style.opacity = '0.45';
+          label.textContent = state.settings.incognito ? 'Screen' : 'No Lock API';
+          return;
+        }
+
+        if (state.settings.wakeLock) {
+          try {
+            if (!wakeLockSentinel) {
+              wakeLockSentinel = await navigator.wakeLock.request('screen');
+              wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
+            }
+            btn.classList.add('active');
+            label.textContent = state.settings.incognito ? 'Screen On' : 'Awake On';
+          } catch {
+            btn.classList.remove('active');
+            label.textContent = state.settings.incognito ? 'Screen' : 'Awake';
+          }
+        } else {
+          if (wakeLockSentinel) {
+            try { await wakeLockSentinel.release(); } catch {}
+            wakeLockSentinel = null;
+          }
+          btn.classList.remove('active');
+          label.textContent = state.settings.incognito ? 'Screen Off' : 'Awake Off';
+        }
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && state.settings.wakeLock) syncWakeLock();
+      });
+
+      function showToast(message) {
+        const toast = document.getElementById('toast');
+        toast.textContent = message;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+      }
+
+      const els = {
+        app: document.getElementById('app'),
+        selectorLabel: document.getElementById('selectorLabel'),
+        mantraTitle: document.getElementById('mantraTitle'),
+        mantraSubtitle: document.getElementById('mantraSubtitle'),
+        statToday: document.getElementById('statToday'),
+        statMala: document.getElementById('statMala'),
+        statTotal: document.getElementById('statTotal'),
+        ringProgress: document.getElementById('ringProgress'),
+        counterWrapper: document.getElementById('counterWrapper'),
+        counterBtn: document.getElementById('counterBtn'),
+        countModeLabel: document.getElementById('countModeLabel'),
+        countNumber: document.getElementById('countNumber'),
+        countSubInfo: document.getElementById('countSubInfo'),
+        nextMalaBtn: document.getElementById('nextMalaBtn'),
+        zenHint: document.getElementById('zenHint'),
+        undoBtn: document.getElementById('undoBtn'),
+        openResetBtn: document.getElementById('openResetBtn'),
+        incognitoToggleBtn: document.getElementById('incognitoToggleBtn'),
+        hapticToggleBtn: document.getElementById('hapticToggleBtn'),
+        zenToggleBtn: document.getElementById('zenToggleBtn'),
+        mainArea: document.getElementById('mainArea')
+      };
+
+      els.ringProgress.style.strokeDasharray = `${RING_CIRCUMFERENCE}`;
+
+      function render() {
+        const m = getActiveMantra();
+        const malaSize = Math.max(1, Number(m.malaSize) || 108);
+        const isAtLimit = m.currentCount >= malaSize;
+        const incognito = Boolean(state.settings.incognito);
+
+        document.documentElement.setAttribute('data-accent', state.settings.accent);
+        els.app.classList.toggle('zen-active', state.settings.zenMode);
+        els.app.classList.toggle('incognito-active', incognito);
+        document.title = incognito ? 'Quick Tally' : 'Naam Jap';
+
+        els.selectorLabel.textContent = incognito ? 'Quick Tally' : m.name;
+        els.mantraTitle.textContent = m.name;
+        els.mantraSubtitle.textContent = m.subtitle || '';
+        els.mantraSubtitle.style.display = m.subtitle ? 'block' : 'none';
+
+        els.statToday.textContent = m.todayCount.toLocaleString();
+        els.statMala.textContent = m.completedMalas.toLocaleString();
+        els.statTotal.textContent = m.totalCount.toLocaleString();
+
+        els.countNumber.textContent = m.currentCount.toLocaleString();
+        els.countModeLabel.textContent = isAtLimit ? 'COMPLETE' : 'BEAD';
+        els.countSubInfo.textContent = isAtLimit
+          ? `Mala Complete (${malaSize} / ${malaSize})`
+          : `of ${malaSize}`;
+
+        const progress = Math.min(1, m.currentCount / malaSize);
+        els.ringProgress.style.strokeDashoffset = `${RING_CIRCUMFERENCE * (1 - progress)}`;
+        els.counterWrapper.classList.toggle('mala-complete', isAtLimit);
+
+        els.nextMalaBtn.classList.toggle('visible', isAtLimit);
+        els.nextMalaBtn.textContent = incognito ? 'New Tally' : 'Start Next Mala';
+        els.zenHint.classList.toggle('visible', !isAtLimit);
+        els.zenHint.textContent = incognito
+          ? 'Dim Mode • Tap anywhere'
+          : 'Zen Mode • Tap anywhere to count';
+
+        els.undoBtn.textContent = incognito ? '−1' : '−1 Undo';
+        els.openResetBtn.textContent = incognito ? 'Clear' : 'Reset';
+
+        els.incognitoToggleBtn.classList.toggle('active', incognito);
+        els.incognitoToggleBtn.innerHTML = incognito
+          ? '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>'
+          : '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+
+        els.hapticToggleBtn.classList.toggle('active', state.settings.haptics);
+        els.hapticToggleBtn.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="4" width="10" height="16" rx="2"/><path d="M3 8v8M21 8v8"/></svg>';
+
+        els.zenToggleBtn.classList.toggle('active', state.settings.zenMode);
+
+        document.getElementById('settingIncognito').checked = incognito;
+        document.getElementById('settingTapAnywhere').checked = state.settings.tapAnywhere;
+        document.getElementById('settingHaptics').checked = state.settings.haptics;
+        document.getElementById('settingWakeLock').checked = state.settings.wakeLock;
+        document.querySelectorAll('#accentSwatches .swatch').forEach(sw => {
+          sw.classList.toggle('active', sw.dataset.accent === state.settings.accent);
+        });
+
+        const wlLabel = document.getElementById('wakeLockLabel');
+        if ('wakeLock' in navigator) {
+          wlLabel.textContent = state.settings.wakeLock
+            ? (incognito ? 'Screen On' : 'Awake On')
+            : (incognito ? 'Screen Off' : 'Awake Off');
+        }
+      }
+
+      function incrementCount() {
+        const m = getActiveMantra();
+        const malaSize = Math.max(1, Number(m.malaSize) || 108);
+
+        if (m.currentCount >= malaSize) {
+          triggerHaptic('stop');
+          els.nextMalaBtn.classList.add('pulse');
+          setTimeout(() => els.nextMalaBtn.classList.remove('pulse'), 180);
+          return;
+        }
+
+        m.currentCount += 1;
+        m.totalCount += 1;
+        m.todayCount += 1;
+
+        const reachedLimitNow = m.currentCount >= malaSize;
+        if (reachedLimitNow) m.completedMalas += 1;
+
+        saveState();
+
+        if (reachedLimitNow) {
+          triggerHaptic('complete');
+          els.counterWrapper.classList.add('mala-celebrate');
+          setTimeout(() => els.counterWrapper.classList.remove('mala-celebrate'), 1100);
+          showToast(state.settings.incognito ? 'Limit reached' : `Mala ${m.completedMalas} Completed`);
+        } else {
+          triggerHaptic('tap');
+        }
+
+        render();
+      }
+
+      function startNextMala() {
+        const m = getActiveMantra();
+        m.currentCount = 0;
+        saveState();
+        triggerHaptic('tap');
+        render();
+        showToast(state.settings.incognito ? 'Ready' : 'New Mala Started');
+      }
+
+      function undoCount() {
+        const m = getActiveMantra();
+        const malaSize = Math.max(1, Number(m.malaSize) || 108);
+        if (m.currentCount <= 0) return;
+
+        if (m.currentCount === malaSize && m.completedMalas > 0) m.completedMalas -= 1;
+        m.currentCount -= 1;
+        m.totalCount = Math.max(0, m.totalCount - 1);
+        m.todayCount = Math.max(0, m.todayCount - 1);
+        saveState();
+        triggerHaptic('undo');
+        render();
+      }
+
+      els.counterBtn.addEventListener('pointerdown', () => els.counterBtn.classList.add('pressed'));
+      els.counterBtn.addEventListener('pointerup', () => els.counterBtn.classList.remove('pressed'));
+      els.counterBtn.addEventListener('pointercancel', () => els.counterBtn.classList.remove('pressed'));
+      els.counterBtn.addEventListener('pointerleave', () => els.counterBtn.classList.remove('pressed'));
+      els.counterBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      els.counterBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        incrementCount();
+      });
+
+      els.mainArea.addEventListener('click', (e) => {
+        if (!state.settings.zenMode && !state.settings.tapAnywhere) return;
+        if (e.target.closest('button, .no-count')) return;
+        els.counterBtn.classList.add('pressed');
+        setTimeout(() => els.counterBtn.classList.remove('pressed'), 90);
+        incrementCount();
+      });
+
+      els.nextMalaBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        startNextMala();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (document.querySelector('.modal-backdrop.open')) return;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          incrementCount();
+        }
+      });
+
+      els.incognitoToggleBtn.addEventListener('click', () => {
+        state.settings.incognito = !state.settings.incognito;
+        saveState();
+        render();
+        triggerHaptic('tap');
+        showToast(state.settings.incognito ? 'Incognito Mode On' : 'Normal Mode');
+      });
+
+      els.hapticToggleBtn.addEventListener('click', () => {
+        state.settings.haptics = !state.settings.haptics;
+        if (state.settings.haptics) triggerHaptic('tap');
+        saveState();
+        render();
+        showToast(state.settings.haptics ? 'Haptics On' : 'Haptics Off');
+      });
+
+      els.zenToggleBtn.addEventListener('click', () => {
+        state.settings.zenMode = !state.settings.zenMode;
+        saveState();
+        render();
+        showToast(state.settings.zenMode ? (state.settings.incognito ? 'Dim Mode On' : 'Zen Mode On') : (state.settings.incognito ? 'Dim Mode Off' : 'Zen Mode Off'));
+      });
+
+      els.undoBtn.addEventListener('click', undoCount);
+
+      document.getElementById('wakeLockBtn').addEventListener('click', () => {
+        state.settings.wakeLock = !state.settings.wakeLock;
+        saveState();
+        syncWakeLock();
+        render();
+      });
+
+      function openModal(id) { document.getElementById(id).classList.add('open'); }
+      function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+      document.querySelectorAll('[data-close]').forEach(btn => {
+        btn.addEventListener('click', () => closeModal(btn.dataset.close));
+      });
+
+      document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
+        backdrop.addEventListener('click', (e) => {
+          if (e.target === backdrop) backdrop.classList.remove('open');
+        });
+      });
+
+      function renderMantraList() {
+        const list = document.getElementById('mantraList');
+        list.innerHTML = '';
+
+        state.mantras.forEach(m => {
+          const malaSize = Math.max(1, Number(m.malaSize) || 108);
+          const card = document.createElement('div');
+          card.className = `mantra-card ${m.id === state.activeMantraId ? 'active' : ''}`;
+          card.innerHTML = `
+            <div class="mantra-card-info">
+              <div class="mantra-card-name"></div>
+              <div class="mantra-card-meta">${m.currentCount}/${malaSize} • ${m.completedMalas} Malas • Total ${m.totalCount.toLocaleString()}</div>
+            </div>
+            <div class="mantra-card-actions">
+              <button class="mini-btn edit-btn">Edit</button>
+              ${state.mantras.length > 1 ? '<button class="mini-btn danger del-btn">Del</button>' : ''}
+            </div>
+          `;
+          card.querySelector('.mantra-card-name').textContent = m.name;
+
+          card.addEventListener('click', (e) => {
+            if (e.target.closest('button')) return;
+            state.activeMantraId = m.id;
+            saveState();
+            render();
+            closeModal('mantraModal');
+          });
+
+          card.querySelector('.edit-btn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            openEditMantra(m);
+          });
+
+          const delBtn = card.querySelector('.del-btn');
+          if (delBtn) {
+            delBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              pendingDeleteId = m.id;
+              document.getElementById('deleteMantraName').textContent = m.name;
+              openModal('deleteModal');
+            });
+          }
+
+          list.appendChild(card);
+        });
+      }
+
+      function openEditMantra(mantra = null) {
+        document.getElementById('editMantraTitle').textContent = mantra ? 'Edit Mantra' : 'New Mantra';
+        document.getElementById('editMantraId').value = mantra ? mantra.id : '';
+        document.getElementById('inputMantraName').value = mantra ? mantra.name : '';
+        document.getElementById('inputMantraSub').value = mantra ? (mantra.subtitle || '') : '';
+        document.getElementById('inputMalaSize').value = mantra ? (mantra.malaSize || 108) : 108;
+        document.getElementById('inputTotalCount').value = mantra ? mantra.totalCount : 0;
+        openModal('editMantraModal');
+      }
+
+      document.getElementById('openMantrasBtn').addEventListener('click', () => {
+        if (state.settings.incognito) {
+          showToast('Exit Incognito to switch list');
+          return;
+        }
+        renderMantraList();
+        openModal('mantraModal');
+      });
+
+      document.getElementById('openAddMantraBtn').addEventListener('click', () => openEditMantra(null));
+
+      document.getElementById('mantraForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('editMantraId').value;
+        const name = document.getElementById('inputMantraName').value.trim();
+        const subtitle = document.getElementById('inputMantraSub').value.trim();
+        const malaSize = Math.max(1, parseInt(document.getElementById('inputMalaSize').value, 10) || 108);
+        const totalCount = Math.max(0, parseInt(document.getElementById('inputTotalCount').value, 10) || 0);
+        if (!name) return;
+
+        if (id) {
+          const existing = state.mantras.find(m => m.id === id);
+          if (existing) {
+            existing.name = name;
+            existing.subtitle = subtitle;
+            existing.malaSize = malaSize;
+            existing.totalCount = totalCount;
+            existing.currentCount = Math.min(existing.currentCount, malaSize);
+          }
+        } else {
+          const newId = 'm_' + Date.now();
+          state.mantras.push({
+            id: newId,
+            name,
+            subtitle,
+            currentCount: 0,
+            completedMalas: Math.floor(totalCount / malaSize),
+            totalCount,
+            todayCount: 0,
+            lastDate: getTodayDate(),
+            malaSize
+          });
+          state.activeMantraId = newId;
+        }
+
+        saveState();
+        render();
+        renderMantraList();
+        closeModal('editMantraModal');
+        closeModal('mantraModal');
+        showToast(id ? 'Mantra Updated' : 'Mantra Added');
+      });
+
+      document.getElementById('confirmDeleteBtn').addEventListener('click', () => {
+        if (!pendingDeleteId || state.mantras.length <= 1) return;
+        state.mantras = state.mantras.filter(m => m.id !== pendingDeleteId);
+        if (state.activeMantraId === pendingDeleteId) state.activeMantraId = state.mantras[0].id;
+        pendingDeleteId = null;
+        saveState();
+        render();
+        renderMantraList();
+        closeModal('deleteModal');
+        showToast('Mantra Deleted');
+      });
+
+      els.openResetBtn.addEventListener('click', () => {
+        const m = getActiveMantra();
+        const inc = state.settings.incognito;
+        document.getElementById('resetModalTitle').textContent = inc ? 'Clear Counter' : 'Reset Counter';
+        document.getElementById('resetModalDesc').innerHTML = inc
+          ? 'Choose what you want to clear for the current tally:'
+          : `Choose what you would like to reset for <strong style="color:var(--text-primary);">${m.name.replace(/</g, '&lt;')}</strong>:`;
+        document.getElementById('resetCurrentBtn').textContent = inc
+          ? 'Clear Current Tally'
+          : `Restart Current Mala (0 / ${m.malaSize || 108})`;
+        document.getElementById('resetTodayBtn').style.display = inc ? 'none' : 'block';
+        document.getElementById('resetAllBtn').style.display = inc ? 'none' : 'block';
+        openModal('resetModal');
+      });
+
+      document.getElementById('resetCurrentBtn').addEventListener('click', () => {
+        const m = getActiveMantra();
+        m.currentCount = 0;
+        saveState();
+        render();
+        closeModal('resetModal');
+        showToast(state.settings.incognito ? 'Cleared' : 'Current Mala restarted');
+      });
+
+      document.getElementById('resetTodayBtn').addEventListener('click', () => {
+        const m = getActiveMantra();
+        m.todayCount = 0;
+        m.currentCount = 0;
+        saveState();
+        render();
+        closeModal('resetModal');
+        showToast("Today's count reset");
+      });
+
+      document.getElementById('resetAllBtn').addEventListener('click', () => {
+        const m = getActiveMantra();
+        m.currentCount = 0;
+        m.completedMalas = 0;
+        m.todayCount = 0;
+        m.totalCount = 0;
+        saveState();
+        render();
+        closeModal('resetModal');
+        showToast('Counter reset to 0');
+      });
+
+      document.getElementById('openSettingsBtn').addEventListener('click', () => {
+        render();
+        openModal('settingsModal');
+      });
+
+      document.getElementById('settingIncognito').addEventListener('change', (e) => {
+        state.settings.incognito = e.target.checked;
+        saveState();
+        render();
+      });
+
+      document.querySelectorAll('#accentSwatches .swatch').forEach(sw => {
+        sw.addEventListener('click', () => {
+          state.settings.accent = sw.dataset.accent;
+          saveState();
+          render();
+        });
+      });
+
+      document.getElementById('settingTapAnywhere').addEventListener('change', (e) => {
+        state.settings.tapAnywhere = e.target.checked;
+        saveState();
+      });
+
+      document.getElementById('settingHaptics').addEventListener('change', (e) => {
+        state.settings.haptics = e.target.checked;
+        if (state.settings.haptics) triggerHaptic('tap');
+        saveState();
+        render();
+      });
+
+      document.getElementById('settingWakeLock').addEventListener('change', (e) => {
+        state.settings.wakeLock = e.target.checked;
+        saveState();
+        syncWakeLock();
+      });
+
+      document.getElementById('exportBtn').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `naam-jap-backup-${getTodayDate()}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Backup Exported');
+      });
+
+      const importInput = document.getElementById('importFileInput');
+      document.getElementById('importBtn').addEventListener('click', () => importInput.click());
+
+      importInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const imported = JSON.parse(reader.result);
+            if (!Array.isArray(imported.mantras) || imported.mantras.length === 0) throw new Error();
+            state = {
+              ...defaultState(),
+              ...imported,
+              mantras: imported.mantras.map(normalizeMantra),
+              settings: { ...defaultState().settings, ...(imported.settings || {}) }
+            };
+            saveState();
+            render();
+            syncWakeLock();
+            closeModal('settingsModal');
+            showToast('Backup Restored');
+          } catch {
+            showToast('Invalid backup file');
+          }
+          importInput.value = '';
+        };
+        reader.readAsText(file);
+      });
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+
+      render();
+      syncWakeLock();
+    })();
+  </script>
+</body>
+</html>
