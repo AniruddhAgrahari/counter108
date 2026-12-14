@@ -4,11 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#000000" />
-  <meta name="description" content="Minimal OLED Naam Jap & Mantra Counter PWA" />
+  <meta name="description" content="Minimal OLED Naam Jap & Daily Sadhana PWA" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   <meta name="apple-mobile-web-app-title" content="Naam Jap" />
-
   <title>Naam Jap</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
@@ -18,797 +17,461 @@
     :root {
       --bg: #000000;
       --surface: #0d0d0d;
-      --surface-elevated: #161616;
-      --border: #222222;
-      --text-primary: #f4f4f5;
-      --text-secondary: #8e8e93;
+      --surface-el: #161616;
+      --border: #222226;
+      --text: #f4f4f5;
+      --text-dim: #8e8e93;
       --text-muted: #52525b;
       --danger: #ef4444;
+      --ok: #22c55e;
       --accent: #e68a2e;
       --accent-soft: rgba(230, 138, 46, 0.14);
-      --accent-glow: rgba(230, 138, 46, 0.35);
-      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Devanagari", "Kohinoor Devanagari", Roboto, sans-serif;
+      --accent-glow: rgba(230, 138, 46, 0.32);
+      --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Devanagari", "Kohinoor Devanagari", Roboto, sans-serif;
     }
+    [data-accent="gold"] { --accent: #d4a359; --accent-soft: rgba(212,163,89,.14); --accent-glow: rgba(212,163,89,.32); }
+    [data-accent="teal"] { --accent: #2dd4bf; --accent-soft: rgba(45,212,191,.12); --accent-glow: rgba(45,212,191,.28); }
+    [data-accent="mono"] { --accent: #d4d4d8; --accent-soft: rgba(212,212,216,.12); --accent-glow: rgba(212,212,216,.24); }
+    .app.incognito-active { --accent: #a1a1aa; --accent-soft: rgba(161,161,170,.12); --accent-glow: rgba(161,161,170,.22); }
 
-    [data-accent="gold"] {
-      --accent: #d4a359;
-      --accent-soft: rgba(212, 163, 89, 0.14);
-      --accent-glow: rgba(212, 163, 89, 0.35);
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+    html, body { height: 100%; width: 100%; background: var(--bg); color: var(--text); font-family: var(--font); overflow: hidden; touch-action: manipulation; }
+    .ios-haptic-bridge { position: fixed; top: -100px; left: -100px; width: 1px; height: 1px; opacity: 0.001; pointer-events: none; overflow: hidden; }
 
-    [data-accent="teal"] {
-      --accent: #2dd4bf;
-      --accent-soft: rgba(45, 212, 191, 0.12);
-      --accent-glow: rgba(45, 212, 191, 0.3);
-    }
+    .app { display: flex; flex-direction: column; height: 100dvh; max-width: 540px; margin: 0 auto; position: relative; }
 
-    [data-accent="mono"] {
-      --accent: #d4d4d8;
-      --accent-soft: rgba(212, 212, 216, 0.12);
-      --accent-glow: rgba(212, 212, 216, 0.25);
-    }
-
-    .app.incognito-active {
-      --accent: #a1a1aa;
-      --accent-soft: rgba(161, 161, 170, 0.12);
-      --accent-glow: rgba(161, 161, 170, 0.25);
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-      -webkit-touch-callout: none;
-      user-select: none;
-      -webkit-user-select: none;
-    }
-
-    html, body {
-      height: 100%;
-      width: 100%;
-      background-color: var(--bg);
-      color: var(--text-primary);
-      font-family: var(--font-sans);
-      overflow: hidden;
-      touch-action: manipulation;
-    }
-
-    /* Hidden iOS Safari 17.4+ Taptic Engine Switch */
-    .ios-haptic-bridge {
-      position: fixed;
-      top: -100px;
-      left: -100px;
-      width: 1px;
-      height: 1px;
-      opacity: 0.001;
-      pointer-events: none;
-      overflow: hidden;
-    }
-
-    .app {
+    /* ---- TOP HALF (~44% height): Controls, Routine & Mantra Info ---- */
+    .top-half {
+      flex: 0 0 auto;
+      min-height: 43dvh;
+      max-height: 50dvh;
       display: flex;
       flex-direction: column;
-      height: 100dvh;
-      max-width: 520px;
-      margin: 0 auto;
-      padding: env(safe-area-inset-top, 12px) 16px env(safe-area-inset-bottom, 16px);
-      position: relative;
-    }
-
-    .top-bar {
-      display: flex;
-      align-items: center;
       justify-content: space-between;
+      padding: calc(env(safe-area-inset-top, 10px) + 6px) 16px 12px;
       gap: 8px;
-      padding-top: 8px;
-      z-index: 10;
-      transition: opacity 0.35s ease;
-    }
-
-    .mantra-selector-btn {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--text-primary);
-      padding: 9px 14px;
-      border-radius: 999px;
-      font-size: 0.88rem;
-      font-weight: 500;
-      cursor: pointer;
-      max-width: 52%;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .mantra-selector-btn span {
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .icon-group {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .icon-btn {
-      width: 38px;
-      height: 38px;
-      border-radius: 50%;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--text-secondary);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-
-    .icon-btn.active {
-      color: var(--accent);
-      border-color: var(--accent-soft);
-      background: var(--accent-soft);
-    }
-
-    .icon-btn:active, .mantra-selector-btn:active, .pill-btn:active {
-      transform: scale(0.94);
-    }
-
-    .main-area {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-evenly;
-      padding: 10px 0;
-      position: relative;
-    }
-
-    .mantra-display {
-      text-align: center;
-      padding: 0 12px;
-      max-width: 100%;
-      transition: opacity 0.35s ease;
-    }
-
-    .mantra-title {
-      font-size: clamp(1.55rem, 6.5vw, 2.25rem);
-      font-weight: 600;
-      line-height: 1.35;
-      color: var(--accent);
-      letter-spacing: 0.01em;
-      word-break: break-word;
-    }
-
-    .mantra-subtitle {
-      margin-top: 4px;
-      font-size: 0.9rem;
-      color: var(--text-secondary);
-    }
-
-    .stats-strip {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-top: 12px;
-      transition: opacity 0.35s ease;
-    }
-
-    .stat-pill {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 6px 12px;
-      font-size: 0.78rem;
-      color: var(--text-secondary);
-    }
-
-    .stat-pill strong {
-      color: var(--text-primary);
-      font-weight: 600;
-      margin-left: 4px;
-    }
-
-    /* Incognito Public Disguise Header */
-    .incognito-display {
-      display: none;
-      width: 100%;
-      max-width: 340px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 14px 16px;
-      text-align: left;
-    }
-
-    .incognito-header-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 6px;
-    }
-
-    .incognito-title {
-      font-size: 1.02rem;
-      font-weight: 600;
-      color: var(--text-primary);
-    }
-
-    .incognito-badge {
-      font-size: 0.7rem;
-      color: #71717a;
-      background: #18181b;
-      border: 1px solid #27272a;
-      padding: 3px 8px;
-      border-radius: 999px;
-    }
-
-    .incognito-sub {
-      font-size: 0.8rem;
-      color: var(--text-secondary);
-      line-height: 1.4;
-    }
-
-    .incognito-meta {
-      display: flex;
-      gap: 14px;
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px solid #18181b;
-      font-size: 0.74rem;
-      color: #71717a;
-    }
-
-    .app.incognito-active .mantra-display { display: none; }
-    .app.incognito-active .incognito-display { display: block; }
-    .app.incognito-active .progress-ring,
-    .app.incognito-active .count-mode-label,
-    .app.incognito-active .count-sub-info { display: none; }
-
-    .counter-wrapper {
-      position: relative;
-      width: min(72vw, 285px);
-      height: min(72vw, 285px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .progress-ring {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      transform: rotate(-90deg);
-      pointer-events: none;
-    }
-
-    .ring-track {
-      fill: none;
-      stroke: #18181b;
-      stroke-width: 5;
-    }
-
-    .ring-progress {
-      fill: none;
-      stroke: var(--accent);
-      stroke-width: 5;
-      stroke-linecap: round;
-      transition: stroke-dashoffset 0.2s ease;
-    }
-
-    .counter-btn {
-      width: calc(100% - 22px);
-      height: calc(100% - 22px);
-      border-radius: 50%;
-      background: radial-gradient(circle at 50% 35%, #111111 0%, #050505 68%, #000000 100%);
-      border: 1px solid #1f1f23;
-      color: var(--text-primary);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      position: relative;
-      outline: none;
-      touch-action: manipulation;
-      transition: transform 0.08s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-    }
-
-    .counter-btn.pressed {
-      transform: scale(0.965);
-      border-color: var(--accent-glow);
-      box-shadow: 0 0 36px var(--accent-soft);
-    }
-
-    .counter-wrapper.mala-complete .counter-btn {
-      border-color: var(--accent);
-      box-shadow: 0 0 28px var(--accent-soft);
-    }
-
-    .counter-wrapper.mala-celebrate .ring-progress {
-      filter: drop-shadow(0 0 10px var(--accent));
-    }
-
-    .counter-wrapper.mala-celebrate .counter-btn {
-      box-shadow: 0 0 55px var(--accent-glow);
-    }
-
-    .count-mode-label {
-      font-size: 0.72rem;
-      text-transform: uppercase;
-      letter-spacing: 0.14em;
-      color: var(--text-muted);
-      margin-bottom: 6px;
-    }
-
-    .count-number {
-      font-size: clamp(3.2rem, 15vw, 4.6rem);
-      font-weight: 600;
-      line-height: 1;
-      font-variant-numeric: tabular-nums;
-      color: var(--text-primary);
-    }
-
-    .count-sub-info {
-      margin-top: 10px;
-      font-size: 0.84rem;
-      color: var(--text-secondary);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .action-slot {
-      min-height: 44px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .next-mala-btn {
-      display: none;
-      background: var(--accent);
-      color: #000000;
-      border: none;
-      border-radius: 999px;
-      padding: 11px 22px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      cursor: pointer;
-      box-shadow: 0 0 24px var(--accent-soft);
-      transition: transform 0.12s ease;
-    }
-
-    .next-mala-btn.visible {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .next-mala-btn.pulse { transform: scale(1.06); }
-
-    .app.incognito-active .next-mala-btn {
-      background: #27272a;
-      color: #f4f4f5;
-      border: 1px solid #3f3f46;
-      box-shadow: none;
-    }
-
-    .zen-hint {
-      font-size: 0.74rem;
-      color: var(--text-muted);
-      opacity: 0;
       transition: opacity 0.3s ease;
     }
 
-    .app.zen-active .zen-hint.visible { opacity: 0.7; }
+    .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .mantra-selector-btn {
+      display: flex; align-items: center; gap: 7px; background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); padding: 8px 13px; border-radius: 999px; font-size: 0.85rem; font-weight: 500;
+      cursor: pointer; max-width: 50%; white-space: nowrap; overflow: hidden;
+    }
+    .mantra-selector-btn span { overflow: hidden; text-overflow: ellipsis; }
+    .icon-group { display: flex; align-items: center; gap: 6px; }
+    .icon-btn {
+      width: 36px; height: 36px; border-radius: 50%; background: var(--surface); border: 1px solid var(--border);
+      color: var(--text-dim); display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .icon-btn.active { color: var(--accent); border-color: var(--accent-soft); background: var(--accent-soft); }
+    .icon-btn:active, .mantra-selector-btn:active, .mini-tool:active, .seg-btn:active { transform: scale(0.94); }
 
-    .app.zen-active .top-bar,
-    .app.zen-active .bottom-bar,
-    .app.zen-active .stats-strip { opacity: 0.16; }
+    /* Routine Mode Strip (Day / Night / All) */
+    .routine-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .seg-control {
+      display: inline-flex; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 999px; padding: 2px; gap: 2px;
+    }
+    .seg-btn {
+      background: transparent; border: none; color: var(--text-dim); font-size: 0.74rem; font-weight: 500;
+      padding: 5px 10px; border-radius: 999px; cursor: pointer; transition: all 0.15s;
+    }
+    .seg-btn.active { background: var(--accent-soft); color: var(--accent); }
+    .routine-step { display: flex; align-items: center; gap: 6px; font-size: 0.74rem; color: var(--text-dim); }
+    .step-dots { display: flex; gap: 4px; align-items: center; }
+    .step-dot { width: 7px; height: 7px; border-radius: 50%; background: #27272a; transition: all 0.2s; }
+    .step-dot.done { background: var(--accent); }
+    .step-dot.current { background: transparent; border: 2px solid var(--accent); width: 9px; height: 9px; }
 
-    .app.zen-active .top-bar:hover,
-    .app.zen-active .bottom-bar:hover { opacity: 0.85; }
+    /* Mantra Center Info */
+    .mantra-display { text-align: center; padding: 2px 4px; }
+    .mantra-title {
+      font-size: clamp(1.4rem, 6vw, 2.05rem); font-weight: 600; line-height: 1.28;
+      color: var(--accent); word-break: break-word;
+    }
+    .mantra-subtitle { margin-top: 2px; font-size: 0.84rem; color: var(--text-dim); }
 
-    .bottom-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding-bottom: 6px;
-      z-index: 10;
-      transition: opacity 0.35s ease;
+    .meta-badges { display: flex; align-items: center; justify-content: center; gap: 7px; flex-wrap: wrap; margin-top: 8px; }
+    .disha-pill {
+      display: inline-flex; align-items: center; gap: 5px; background: var(--accent-soft);
+      border: 1px solid var(--accent-glow); color: var(--accent); padding: 4px 10px;
+      border-radius: 999px; font-size: 0.76rem; font-weight: 500; cursor: pointer;
+    }
+    .time-pill {
+      display: inline-flex; align-items: center; gap: 4px; background: var(--surface);
+      border: 1px solid var(--border); color: var(--text-dim); padding: 4px 9px;
+      border-radius: 999px; font-size: 0.74rem;
     }
 
-    .pill-btn {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--text-secondary);
-      padding: 9px 14px;
-      border-radius: 999px;
-      font-size: 0.82rem;
-      cursor: pointer;
+    .stats-strip { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 7px; flex-wrap: wrap; }
+    .stat-pill { background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px; font-size: 0.74rem; color: var(--text-dim); }
+    .stat-pill strong { color: var(--text); margin-left: 4px; }
+
+    /* Empty Routine Notice */
+    .empty-routine {
+      display: none; text-align: center; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px; gap: 8px; flex-direction: column; align-items: center;
+    }
+    .empty-routine.visible { display: flex; }
+    .empty-routine p { font-size: 0.84rem; color: var(--text-dim); }
+
+    /* Incognito Public Disguise */
+    .incognito-display {
+      display: none; width: 100%; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 12px 14px; text-align: left;
+    }
+    .inc-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+    .inc-title { font-size: 0.96rem; font-weight: 600; color: var(--text); }
+    .inc-badge { font-size: 0.68rem; color: #71717a; background: #18181b; border: 1px solid #27272a; padding: 2px 8px; border-radius: 999px; }
+    .inc-sub { font-size: 0.78rem; color: var(--text-dim); }
+
+    .app.incognito-active .mantra-display { display: none; }
+    .app.incognito-active .incognito-display { display: block; }
+    .app.incognito-active .progress-bar-wrap,
+    .app.incognito-active .pad-label,
+    .app.incognito-active .pad-sub { display: none; }
+
+    /* Compact Safe Utility Bar (inside top half so bottom half stays 100% pure tap pad) */
+    .utility-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 2px; }
+    .mini-tool {
+      display: inline-flex; align-items: center; gap: 5px; background: var(--surface); border: 1px solid var(--border);
+      color: var(--text-dim); padding: 6px 12px; border-radius: 999px; font-size: 0.76rem; cursor: pointer;
+    }
+    .mini-tool.active { color: var(--accent); border-color: var(--accent-soft); background: var(--accent-soft); }
+
+    /* Horizontal 108 Progress Divider */
+    .progress-bar-wrap { width: 100%; height: 4px; background: #141417; position: relative; flex-shrink: 0; }
+    .progress-bar-fill {
+      height: 100%; width: 0%; background: var(--accent); transition: width 0.18s ease;
+      box-shadow: 0 0 10px var(--accent-glow);
     }
 
-    .pill-btn.active {
-      color: var(--accent);
-      border-color: var(--accent-soft);
-      background: var(--accent-soft);
-    }
-
-    .toast {
-      position: fixed;
-      top: calc(env(safe-area-inset-top, 12px) + 58px);
-      left: 50%;
-      transform: translateX(-50%) translateY(-10px);
-      background: var(--surface-elevated);
-      border: 1px solid var(--accent);
-      color: var(--text-primary);
-      padding: 8px 16px;
-      border-radius: 999px;
-      font-size: 0.84rem;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.25s ease, transform 0.25s ease;
-      z-index: 100;
-      white-space: nowrap;
-    }
-
-    .toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.78);
-      backdrop-filter: blur(4px);
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-      z-index: 50;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.22s ease;
-    }
-
-    .modal-backdrop.open {
-      opacity: 1;
-      pointer-events: auto;
-    }
-
-    .sheet {
+    /* ---- BOTTOM HALF (~55% height): Full Edge-to-Edge OLED Tap Pad ---- */
+    .touch-pad {
+      flex: 1;
       width: 100%;
-      max-width: 520px;
-      max-height: 85dvh;
-      background: #0a0a0a;
-      border-top: 1px solid var(--border);
-      border-radius: 22px 22px 0 0;
-      padding: 20px 18px calc(env(safe-area-inset-bottom, 16px) + 18px);
-      overflow-y: auto;
-      transform: translateY(24px);
-      transition: transform 0.25s ease;
-    }
-
-    .modal-backdrop.open .sheet { transform: translateY(0); }
-
-    .sheet-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 16px;
-    }
-
-    .sheet-title {
-      font-size: 1.1rem;
-      font-weight: 600;
-    }
-
-    .close-btn {
-      background: var(--surface-elevated);
-      border: 1px solid var(--border);
-      color: var(--text-secondary);
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      font-size: 1.1rem;
-    }
-
-    .mantra-list {
+      background: radial-gradient(circle at 50% 42%, #0a0a0b 0%, #000000 72%);
+      border-top: 1px solid #18181b;
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      margin-bottom: 16px;
-    }
-
-    .mantra-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 13px 14px;
-      display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+      justify-content: center;
+      padding: 18px 20px calc(env(safe-area-inset-bottom, 16px) + 18px);
       cursor: pointer;
-    }
-
-    .mantra-card.active {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-    }
-
-    .mantra-card-info { min-width: 0; flex: 1; }
-
-    .mantra-card-name {
-      font-size: 1rem;
-      font-weight: 600;
-      color: var(--text-primary);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .mantra-card-meta {
-      font-size: 0.78rem;
-      color: var(--text-secondary);
-      margin-top: 3px;
-    }
-
-    .mantra-card-actions { display: flex; gap: 6px; }
-
-    .mini-btn {
-      background: var(--surface-elevated);
-      border: 1px solid var(--border);
-      color: var(--text-secondary);
-      padding: 6px 10px;
-      border-radius: 8px;
-      font-size: 0.76rem;
-      cursor: pointer;
-    }
-
-    .mini-btn.danger {
-      color: var(--danger);
-      border-color: rgba(239, 68, 68, 0.3);
-    }
-
-    .form-group { margin-bottom: 14px; }
-
-    .form-label {
-      display: block;
-      font-size: 0.82rem;
-      color: var(--text-secondary);
-      margin-bottom: 6px;
-    }
-
-    .form-input {
-      width: 100%;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px 14px;
-      color: var(--text-primary);
-      font-size: 0.96rem;
-      font-family: inherit;
-      outline: none;
-      user-select: text;
-      -webkit-user-select: text;
-    }
-
-    .form-input:focus { border-color: var(--accent); }
-
-    .form-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    .primary-btn {
-      width: 100%;
-      background: var(--accent);
-      color: #000000;
-      border: none;
-      border-radius: 12px;
-      padding: 13px;
-      font-size: 0.95rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .secondary-btn {
-      width: 100%;
-      background: var(--surface-elevated);
-      color: var(--text-primary);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      font-size: 0.9rem;
-      font-weight: 500;
-      cursor: pointer;
-    }
-
-    .danger-btn {
-      width: 100%;
-      background: rgba(239, 68, 68, 0.14);
-      color: var(--danger);
-      border: 1px solid rgba(239, 68, 68, 0.35);
-      border-radius: 12px;
-      padding: 12px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .setting-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 0;
-      border-bottom: 1px solid #161618;
-      gap: 12px;
-    }
-
-    .setting-item:last-child { border-bottom: none; }
-    .setting-title { font-size: 0.92rem; color: var(--text-primary); }
-    .setting-desc { font-size: 0.76rem; color: var(--text-secondary); margin-top: 2px; }
-
-    .switch {
       position: relative;
-      width: 46px;
-      height: 26px;
-      flex-shrink: 0;
+      transition: background 0.1s ease;
+    }
+    .touch-pad.pressed {
+      background: radial-gradient(circle at 50% 45%, var(--accent-soft) 0%, #000000 76%);
+    }
+    .touch-pad.complete {
+      border-top-color: var(--accent);
+    }
+    .touch-pad.celebrate {
+      background: radial-gradient(circle at 50% 45%, var(--accent-glow) 0%, #000000 78%);
     }
 
+    .pad-label {
+      font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.16em;
+      color: var(--text-muted); margin-bottom: 8px; pointer-events: none;
+    }
+    .pad-count {
+      font-size: clamp(4.2rem, 22vw, 6.2rem); font-weight: 600; line-height: 1;
+      font-variant-numeric: tabular-nums; color: var(--text); pointer-events: none;
+      transition: transform 0.08s ease;
+    }
+    .touch-pad.pressed .pad-count { transform: scale(0.95); }
+    .pad-sub {
+      margin-top: 10px; font-size: 0.9rem; color: var(--text-dim);
+      font-variant-numeric: tabular-nums; pointer-events: none;
+    }
+    .pad-tap-hint {
+      position: absolute; bottom: calc(env(safe-area-inset-bottom, 12px) + 10px);
+      font-size: 0.7rem; color: #3f3f46; letter-spacing: 0.04em; pointer-events: none;
+    }
+
+    /* Completion Action Controls inside Bottom Pad */
+    .next-action-wrap {
+      display: none; flex-direction: column; align-items: center; gap: 8px;
+      margin-top: 20px; z-index: 5; max-width: 92%;
+    }
+    .next-action-wrap.visible { display: flex; }
+    .next-btn {
+      background: var(--accent); color: #000; border: none; border-radius: 999px;
+      padding: 12px 22px; font-size: 0.9rem; font-weight: 600; cursor: pointer;
+      box-shadow: 0 0 24px var(--accent-soft); text-align: center; transition: transform 0.12s;
+    }
+    .next-btn.pulse { transform: scale(1.06); }
+    .app.incognito-active .next-btn { background: #27272a; color: #f4f4f5; border: 1px solid #3f3f46; box-shadow: none; }
+    .repeat-link {
+      background: transparent; border: none; color: var(--text-dim); font-size: 0.78rem;
+      padding: 4px 10px; cursor: pointer; text-decoration: underline;
+    }
+
+    /* Zen Mode Dimming (dims top half, keeps bottom counting pad crystal clear) */
+    .app.zen-active .top-bar,
+    .app.zen-active .routine-bar,
+    .app.zen-active .stats-strip,
+    .app.zen-active .utility-bar { opacity: 0.14; }
+    .app.zen-active .top-half:hover .top-bar,
+    .app.zen-active .top-half:hover .utility-bar { opacity: 0.85; }
+
+    /* Toast */
+    .toast {
+      position: fixed; top: calc(env(safe-area-inset-top, 12px) + 52px); left: 50%;
+      transform: translateX(-50%) translateY(-10px); background: var(--surface-el);
+      border: 1px solid var(--accent); color: var(--text); padding: 7px 15px;
+      border-radius: 999px; font-size: 0.82rem; opacity: 0; pointer-events: none;
+      transition: all 0.25s ease; z-index: 100; white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Modals / Bottom Sheets */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.8); backdrop-filter: blur(4px);
+      display: flex; align-items: flex-end; justify-content: center; z-index: 50;
+      opacity: 0; pointer-events: none; transition: opacity 0.22s ease;
+    }
+    .modal-backdrop.open { opacity: 1; pointer-events: auto; }
+    .sheet {
+      width: 100%; max-width: 540px; max-height: 88dvh; background: #0a0a0a;
+      border-top: 1px solid var(--border); border-radius: 22px 22px 0 0;
+      padding: 18px 18px calc(env(safe-area-inset-bottom, 16px) + 18px);
+      overflow-y: auto; transform: translateY(24px); transition: transform 0.24s ease;
+    }
+    .modal-backdrop.open .sheet { transform: translateY(0); }
+    .sheet-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .sheet-title { font-size: 1.06rem; font-weight: 600; }
+    .close-btn {
+      background: var(--surface-el); border: 1px solid var(--border); color: var(--text-dim);
+      width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center;
+      justify-content: center; cursor: pointer; font-size: 1.15rem;
+    }
+
+    /* Mantra List & Reordering */
+    .mantra-list { display: flex; flex-direction: column; gap: 9px; margin-bottom: 14px; }
+    .mantra-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 11px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer;
+    }
+    .mantra-card.active { border-color: var(--accent); background: var(--accent-soft); }
+    .mantra-card-info { min-width: 0; flex: 1; }
+    .mantra-card-name { font-size: 0.96rem; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mantra-card-meta { font-size: 0.74rem; color: var(--text-dim); margin-top: 3px; line-height: 1.35; }
+    .mantra-card-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .mini-btn {
+      background: var(--surface-el); border: 1px solid var(--border); color: var(--text-dim);
+      padding: 5px 8px; border-radius: 8px; font-size: 0.74rem; cursor: pointer;
+    }
+    .mini-btn.danger { color: var(--danger); border-color: rgba(239,68,68,.3); }
+
+    /* Forms */
+    .form-group { margin-bottom: 12px; }
+    .form-label { display: block; font-size: 0.8rem; color: var(--text-dim); margin-bottom: 5px; }
+    .form-input, .form-select {
+      width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 11px;
+      padding: 10px 12px; color: var(--text); font-size: 0.92rem; font-family: inherit;
+      outline: none; user-select: text; -webkit-user-select: text;
+    }
+    .form-input:focus, .form-select:focus { border-color: var(--accent); }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .day-chips { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 6px; }
+    .day-chip {
+      flex: 1; min-width: 36px; text-align: center; padding: 7px 4px; border-radius: 9px;
+      background: var(--surface); border: 1px solid var(--border); color: var(--text-dim);
+      font-size: 0.75rem; font-weight: 500; cursor: pointer;
+    }
+    .day-chip.selected { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+    .preset-row { display: flex; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
+    .preset-chip {
+      background: var(--surface-el); border: 1px solid var(--border); color: var(--text-dim);
+      font-size: 0.72rem; padding: 4px 9px; border-radius: 999px; cursor: pointer;
+    }
+
+    .slot-toggle { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .slot-opt {
+      padding: 9px 6px; text-align: center; border-radius: 10px; background: var(--surface);
+      border: 1px solid var(--border); color: var(--text-dim); font-size: 0.82rem; font-weight: 500; cursor: pointer;
+    }
+    .slot-opt.selected { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+    .primary-btn { width: 100%; background: var(--accent); color: #000; border: none; border-radius: 12px; padding: 12px; font-size: 0.94rem; font-weight: 600; cursor: pointer; }
+    .secondary-btn { width: 100%; background: var(--surface-el); color: var(--text); border: 1px solid var(--border); border-radius: 12px; padding: 11px; font-size: 0.88rem; cursor: pointer; }
+    .danger-btn { width: 100%; background: rgba(239,68,68,.14); color: var(--danger); border: 1px solid rgba(239,68,68,.35); border-radius: 12px; padding: 11px; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
+
+    /* Settings */
+    .setting-item { display: flex; align-items: center; justify-content: space-between; padding: 11px 0; border-bottom: 1px solid #161618; gap: 12px; }
+    .setting-item:last-child { border-bottom: none; }
+    .setting-title { font-size: 0.9rem; color: var(--text); }
+    .setting-desc { font-size: 0.74rem; color: var(--text-dim); margin-top: 2px; }
+    .switch { position: relative; width: 44px; height: 24px; flex-shrink: 0; }
     .switch input { opacity: 0; width: 0; height: 0; }
-
-    .slider {
-      position: absolute;
-      inset: 0;
-      background: #222226;
-      border-radius: 999px;
-      cursor: pointer;
-      transition: 0.2s;
-    }
-
-    .slider::before {
-      content: "";
-      position: absolute;
-      width: 20px;
-      height: 20px;
-      left: 3px;
-      top: 3px;
-      background: #e4e4e7;
-      border-radius: 50%;
-      transition: 0.2s;
-    }
-
+    .slider { position: absolute; inset: 0; background: #222226; border-radius: 999px; cursor: pointer; transition: 0.2s; }
+    .slider::before { content: ""; position: absolute; width: 18px; height: 18px; left: 3px; top: 3px; background: #e4e4e7; border-radius: 50%; transition: 0.2s; }
     .switch input:checked + .slider { background: var(--accent); }
-    .switch input:checked + .slider::before { transform: translateX(20px); background: #000000; }
+    .switch input:checked + .slider::before { transform: translateX(20px); background: #000; }
+    .swatches { display: flex; gap: 9px; }
+    .swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
+    .swatch.active { border-color: #fff; transform: scale(1.1); }
+    .btn-stack { display: flex; flex-direction: column; gap: 9px; margin-top: 12px; }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
 
-    .swatches { display: flex; gap: 10px; }
-
-    .swatch {
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      border: 2px solid transparent;
-      cursor: pointer;
+    /* Live Compass Modal */
+    .compass-body { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 6px 0 8px; }
+    .compass-dial-wrap { position: relative; width: 220px; height: 220px; display: flex; align-items: center; justify-content: center; }
+    .compass-pointer-fixed {
+      position: absolute; top: -8px; left: 50%; transform: translateX(-50%);
+      width: 0; height: 0; border-left: 8px solid transparent; border-right: 8px solid transparent;
+      border-bottom: 14px solid var(--text); z-index: 4;
     }
-
-    .swatch.active { border-color: #ffffff; transform: scale(1.1); }
-
-    .btn-stack { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
-
-    .btn-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-top: 12px;
+    .compass-rose {
+      width: 204px; height: 204px; border-radius: 50%; background: var(--surface);
+      border: 2px solid var(--border); position: relative; transition: transform 0.12s linear;
     }
+    .compass-cardinal {
+      position: absolute; font-size: 0.85rem; font-weight: 700; color: var(--text-dim);
+      transform: translate(-50%, -50%);
+    }
+    .c-n { top: 18px; left: 50%; color: var(--danger); }
+    .c-e { top: 50%; right: 8px; transform: translate(0, -50%); }
+    .c-s { bottom: 6px; left: 50%; transform: translate(-50%, 0); }
+    .c-w { top: 50%; left: 16px; }
+    .compass-target-pin {
+      position: absolute; inset: 0; pointer-events: none;
+    }
+    .compass-target-dot {
+      position: absolute; top: -6px; left: 50%; transform: translateX(-50%);
+      width: 14px; height: 14px; border-radius: 50%; background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+    }
+    .compass-center-readout {
+      position: absolute; text-align: center; pointer-events: none;
+    }
+    .compass-deg { font-size: 1.4rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .compass-status { font-size: 0.88rem; color: var(--text-dim); text-align: center; min-height: 22px; }
+    .compass-status.aligned { color: var(--ok); font-weight: 600; }
   </style>
 </head>
 <body>
-  <!-- Hidden iOS Safari 17.4+ Taptic Engine Bridge -->
   <div class="ios-haptic-bridge" aria-hidden="true">
     <input type="checkbox" id="iosHapticSwitch" switch tabindex="-1" />
     <label for="iosHapticSwitch" id="iosHapticLabel"></label>
   </div>
 
   <div class="app" id="app">
-    <header class="top-bar no-count">
-      <button class="mantra-selector-btn" id="openMantrasBtn" aria-label="Select Mantra">
-        <svg id="selectorIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
-        <span id="selectorLabel">Mantras</span>
-      </button>
+    <!-- TOP HALF -->
+    <section class="top-half">
+      <header class="top-bar">
+        <button class="mantra-selector-btn" id="openMantrasBtn" aria-label="Manage Mantras">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+          <span id="selectorLabel">Mantras</span>
+        </button>
 
-      <div class="icon-group">
-        <button class="icon-btn" id="incognitoToggleBtn" title="Incognito / Public Mode" aria-label="Incognito Mode"></button>
-        <button class="icon-btn" id="hapticToggleBtn" title="Toggle Haptic Feedback" aria-label="Toggle Haptic Feedback"></button>
-        <button class="icon-btn" id="zenToggleBtn" title="Zen / Tap Anywhere Mode" aria-label="Zen Mode">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-        </button>
-        <button class="icon-btn" id="openSettingsBtn" title="Settings" aria-label="Settings">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        </button>
+        <div class="icon-group">
+          <button class="icon-btn" id="incognitoToggleBtn" title="Incognito Mode" aria-label="Incognito Mode"></button>
+          <button class="icon-btn" id="hapticToggleBtn" title="Toggle Haptics" aria-label="Toggle Haptics"></button>
+          <button class="icon-btn" id="zenToggleBtn" title="Zen Mode" aria-label="Zen Mode">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </button>
+          <button class="icon-btn" id="openSettingsBtn" title="Settings" aria-label="Settings">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Day / Night / All Routine Strip -->
+      <div class="routine-bar">
+        <div class="seg-control" id="sessionSwitcher">
+          <button class="seg-btn" data-mode="day" id="segDay">☀ Day</button>
+          <button class="seg-btn" data-mode="night" id="segNight">☾ Night</button>
+          <button class="seg-btn" data-mode="all" id="segAll">All</button>
+        </div>
+        <div class="routine-step" id="routineStepWrap">
+          <span id="routineDayLabel">Mon • 1/3</span>
+          <div class="step-dots" id="stepDots"></div>
+        </div>
       </div>
-    </header>
 
-    <main class="main-area" id="mainArea">
-      <div class="mantra-display">
-        <div class="mantra-title" id="mantraTitle">ॐ नमः शिवाय</div>
-        <div class="mantra-subtitle" id="mantraSubtitle">Om Namah Shivaya</div>
+      <!-- Normal Mantra Display -->
+      <div class="mantra-display" id="mantraDisplay">
+        <div class="mantra-title" id="mantraTitle">राधा राधा</div>
+        <div class="mantra-subtitle" id="mantraSubtitle">Radha Radha</div>
 
-        <div class="stats-strip no-count">
+        <div class="meta-badges" id="metaBadges">
+          <button class="disha-pill" id="dishaBadge" style="display:none;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+            <span id="dishaText">East</span>
+          </button>
+          <span class="time-pill" id="timeBadge" style="display:none;"></span>
+        </div>
+
+        <div class="stats-strip">
           <div class="stat-pill">Today<strong id="statToday">0</strong></div>
           <div class="stat-pill">Malas<strong id="statMala">0</strong></div>
           <div class="stat-pill">Total<strong id="statTotal">0</strong></div>
         </div>
       </div>
 
-      <div class="incognito-display no-count" aria-label="Tally Log">
-        <div class="incognito-header-row">
-          <div class="incognito-title">Daily Tally</div>
-          <span class="incognito-badge">Auto-saved</span>
-        </div>
-        <div class="incognito-sub">Quick item counter for inventory, habits, or focus intervals.</div>
-        <div class="incognito-meta">
-          <span>List: Default</span>
-          <span>Status: Active</span>
+      <!-- Empty Routine Notice -->
+      <div class="empty-routine" id="emptyRoutine">
+        <p id="emptyRoutineText">No mantras scheduled for this session.</p>
+        <div style="display:flex; gap:8px;">
+          <button class="mini-tool active" id="emptyAddBtn">+ Add Mantra</button>
+          <button class="mini-tool" id="emptySwitchAllBtn">View All</button>
         </div>
       </div>
 
-      <div class="counter-wrapper" id="counterWrapper">
-        <svg class="progress-ring" viewBox="0 0 300 300" aria-hidden="true">
-          <circle class="ring-track" cx="150" cy="150" r="142"></circle>
-          <circle class="ring-progress" id="ringProgress" cx="150" cy="150" r="142"></circle>
-        </svg>
+      <!-- Incognito Public Disguise -->
+      <div class="incognito-display">
+        <div class="inc-row">
+          <div class="inc-title" id="incTitle">Daily Tally</div>
+          <span class="inc-badge" id="incStepBadge">Auto-saved</span>
+        </div>
+        <div class="inc-sub">Tap the dark area below to log count.</div>
+      </div>
 
-        <button class="counter-btn" id="counterBtn" aria-label="Increment Count">
-          <span class="count-mode-label" id="countModeLabel">BEAD</span>
-          <span class="count-number" id="countNumber">0</span>
-          <span class="count-sub-info" id="countSubInfo">of 108</span>
+      <!-- Safe Compact Utility Bar (kept in top half) -->
+      <div class="utility-bar">
+        <button class="mini-tool" id="undoBtn">−1 Undo</button>
+        <button class="mini-tool" id="wakeLockBtn">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg>
+          <span id="wakeLockLabel">Awake</span>
         </button>
+        <button class="mini-tool" id="openResetBtn">Reset</button>
+      </div>
+    </section>
+
+    <!-- HORIZONTAL 108 PROGRESS BAR -->
+    <div class="progress-bar-wrap" aria-hidden="true">
+      <div class="progress-bar-fill" id="progressBarFill"></div>
+    </div>
+
+    <!-- BOTTOM HALF: FULL EYES-CLOSED OLED COUNTING PAD -->
+    <main class="touch-pad" id="touchPad" role="button" tabindex="0" aria-label="Tap anywhere in bottom half to count">
+      <div class="pad-label" id="padLabel">BEAD</div>
+      <div class="pad-count" id="padCount">0</div>
+      <div class="pad-sub" id="padSub">of 108</div>
+
+      <div class="next-action-wrap" id="nextActionWrap">
+        <button class="next-btn" id="nextActionBtn">Start Next Mala</button>
+        <button class="repeat-link" id="repeatMalaBtn" style="display:none;">Repeat this mantra</button>
       </div>
 
-      <div class="action-slot no-count">
-        <button class="next-mala-btn" id="nextMalaBtn">Start Next Mala</button>
-        <div class="zen-hint" id="zenHint">Zen Mode • Tap anywhere to count</div>
-      </div>
+      <div class="pad-tap-hint" id="padTapHint">Tap anywhere below the line</div>
     </main>
-
-    <footer class="bottom-bar no-count">
-      <button class="pill-btn" id="undoBtn" aria-label="Undo last count">−1 Undo</button>
-
-      <button class="pill-btn" id="wakeLockBtn" aria-label="Keep Screen Awake">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-        <span id="wakeLockLabel">Awake</span>
-      </button>
-
-      <button class="pill-btn" id="openResetBtn" aria-label="Reset Counter">Reset</button>
-    </footer>
   </div>
 
   <div class="toast" id="toast"></div>
 
-  <!-- Modal 1: Mantra Manager -->
-  <div class="modal-backdrop no-count" id="mantraModal">
+  <!-- Modal 1: Mantra Manager & Order -->
+  <div class="modal-backdrop" id="mantraModal">
     <div class="sheet">
       <div class="sheet-header">
-        <div class="sheet-title">Your Mantras</div>
-        <button class="close-btn" data-close="mantraModal" aria-label="Close">&times;</button>
+        <div class="sheet-title">Mantras & Sequence</div>
+        <button class="close-btn" data-close="mantraModal">&times;</button>
       </div>
       <div class="mantra-list" id="mantraList"></div>
       <button class="primary-btn" id="openAddMantraBtn">+ Add New Mantra</button>
@@ -816,90 +479,165 @@
   </div>
 
   <!-- Modal 2: Add / Edit Mantra -->
-  <div class="modal-backdrop no-count" id="editMantraModal">
+  <div class="modal-backdrop" id="editMantraModal">
     <div class="sheet">
       <div class="sheet-header">
         <div class="sheet-title" id="editMantraTitle">New Mantra</div>
-        <button class="close-btn" data-close="editMantraModal" aria-label="Close">&times;</button>
+        <button class="close-btn" data-close="editMantraModal">&times;</button>
       </div>
-
       <form id="mantraForm">
         <input type="hidden" id="editMantraId" />
         <div class="form-group">
           <label class="form-label" for="inputMantraName">Mantra (Hindi / Sanskrit / English)</label>
-          <input class="form-input" id="inputMantraName" type="text" placeholder="e.g., राधा राधा or Om Namah Shivaya" required maxlength="100" />
+          <input class="form-input" id="inputMantraName" type="text" placeholder="e.g., ॐ नमः शिवाय" required maxlength="100" />
         </div>
         <div class="form-group">
-          <label class="form-label" for="inputMantraSub">Subtitle / Meaning (optional)</label>
-          <input class="form-input" id="inputMantraSub" type="text" placeholder="e.g., Radha Radha" maxlength="100" />
+          <label class="form-label" for="inputMantraSub">Subtitle (optional)</label>
+          <input class="form-input" id="inputMantraSub" type="text" placeholder="e.g., Om Namah Shivaya" maxlength="100" />
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label" for="inputMalaSize">Stop at (Beads/Mala)</label>
+            <label class="form-label" for="inputDisha">Disha (Direction)</label>
+            <select class="form-select" id="inputDisha">
+              <option value="none">Any / None</option>
+              <option value="east">East (पूर्व)</option>
+              <option value="north">North (उत्तर)</option>
+              <option value="northeast">North-East (ईशान)</option>
+              <option value="west">West (पश्चिम)</option>
+              <option value="south">South (दक्षिण)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="inputTimeNote">Time (optional)</label>
+            <input class="form-input" id="inputTimeNote" type="time" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">When to Chant (Day / Night)</label>
+          <div class="slot-toggle" id="slotToggle">
+            <button type="button" class="slot-opt" data-slot="day">☀ Day</button>
+            <button type="button" class="slot-opt" data-slot="night">☾ Night</button>
+            <button type="button" class="slot-opt" data-slot="both">Both</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Schedule Days</label>
+          <div class="preset-row">
+            <button type="button" class="preset-chip" data-preset="all">Every Day</button>
+            <button type="button" class="preset-chip" data-preset="regular">Regular Days (excl. Mon/Wed)</button>
+            <button type="button" class="preset-chip" data-preset="mon">Mon Only</button>
+            <button type="button" class="preset-chip" data-preset="wed">Wed Only</button>
+          </div>
+          <div class="day-chips" id="dayChips">
+            <button type="button" class="day-chip" data-day="0">Sun</button>
+            <button type="button" class="day-chip" data-day="1">Mon</button>
+            <button type="button" class="day-chip" data-day="2">Tue</button>
+            <button type="button" class="day-chip" data-day="3">Wed</button>
+            <button type="button" class="day-chip" data-day="4">Thu</button>
+            <button type="button" class="day-chip" data-day="5">Fri</button>
+            <button type="button" class="day-chip" data-day="6">Sat</button>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="inputMalaSize">Beads / Mala</label>
             <input class="form-input" id="inputMalaSize" type="number" min="1" max="10000" value="108" required />
           </div>
           <div class="form-group">
-            <label class="form-label" for="inputTotalCount">Lifetime Total</label>
-            <input class="form-input" id="inputTotalCount" type="number" min="0" value="0" required />
+            <label class="form-label" for="inputTargetMalas">Daily Target Malas</label>
+            <input class="form-input" id="inputTargetMalas" type="number" min="1" max="100" value="1" required />
           </div>
         </div>
+
+        <div class="form-group">
+          <label class="form-label" for="inputTotalCount">Lifetime Total Count</label>
+          <input class="form-input" id="inputTotalCount" type="number" min="0" value="0" required />
+        </div>
+
         <button type="submit" class="primary-btn">Save Mantra</button>
       </form>
     </div>
   </div>
 
-  <!-- Modal 3: Settings & Backup -->
-  <div class="modal-backdrop no-count" id="settingsModal">
+  <!-- Modal 3: Live Disha Compass -->
+  <div class="modal-backdrop" id="compassModal">
+    <div class="sheet">
+      <div class="sheet-header">
+        <div class="sheet-title" id="compassTitle">Disha Compass</div>
+        <button class="close-btn" data-close="compassModal">&times;</button>
+      </div>
+      <div class="compass-body">
+        <div class="compass-dial-wrap">
+          <div class="compass-pointer-fixed"></div>
+          <div class="compass-rose" id="compassRose">
+            <span class="compass-cardinal c-n">N</span>
+            <span class="compass-cardinal c-e">E</span>
+            <span class="compass-cardinal c-s">S</span>
+            <span class="compass-cardinal c-w">W</span>
+            <div class="compass-target-pin" id="compassTargetPin">
+              <div class="compass-target-dot"></div>
+            </div>
+          </div>
+          <div class="compass-center-readout">
+            <div class="compass-deg" id="compassDeg">--°</div>
+          </div>
+        </div>
+        <div class="compass-status" id="compassStatus">Hold phone flat to detect direction...</div>
+        <button class="primary-btn" id="compassPermBtn" style="display:none; max-width:240px;">Enable Compass Sensor</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 4: Settings & Backup -->
+  <div class="modal-backdrop" id="settingsModal">
     <div class="sheet">
       <div class="sheet-header">
         <div class="sheet-title">Settings</div>
-        <button class="close-btn" data-close="settingsModal" aria-label="Close">&times;</button>
+        <button class="close-btn" data-close="settingsModal">&times;</button>
       </div>
 
       <div class="setting-item">
         <div>
           <div class="setting-title">Incognito / Public Mode</div>
-          <div class="setting-desc">Disguises UI as a plain Tally Counter for public places</div>
+          <div class="setting-desc">Disguises UI as a plain Tally Counter</div>
         </div>
-        <label class="switch">
-          <input type="checkbox" id="settingIncognito" />
-          <span class="slider"></span>
-        </label>
-      </div>
-
-      <div class="setting-item">
-        <div>
-          <div class="setting-title">Accent Theme</div>
-          <div class="setting-desc">Low-glare colors for OLED dark mode</div>
-        </div>
-        <div class="swatches" id="accentSwatches">
-          <button class="swatch" data-accent="saffron" style="background:#e68a2e" aria-label="Saffron"></button>
-          <button class="swatch" data-accent="gold" style="background:#d4a359" aria-label="Gold"></button>
-          <button class="swatch" data-accent="teal" style="background:#2dd4bf" aria-label="Teal"></button>
-          <button class="swatch" data-accent="mono" style="background:#d4d4d8" aria-label="Monochrome"></button>
-        </div>
-      </div>
-
-      <div class="setting-item">
-        <div>
-          <div class="setting-title">Tap Anywhere (Always On)</div>
-          <div class="setting-desc">Count by tapping anywhere in the center area</div>
-        </div>
-        <label class="switch">
-          <input type="checkbox" id="settingTapAnywhere" />
-          <span class="slider"></span>
-        </label>
+        <label class="switch"><input type="checkbox" id="settingIncognito" /><span class="slider"></span></label>
       </div>
 
       <div class="setting-item">
         <div>
           <div class="setting-title">Haptic Feedback</div>
-          <div class="setting-desc">Tactile vibration on every tap, double pulse at 108</div>
+          <div class="setting-desc">Strong vibration on tap, triple pulse at 108</div>
         </div>
-        <label class="switch">
-          <input type="checkbox" id="settingHaptics" />
-          <span class="slider"></span>
-        </label>
+        <label class="switch"><input type="checkbox" id="settingHaptics" /><span class="slider"></span></label>
+      </div>
+
+      <div class="setting-item">
+        <div>
+          <div class="setting-title">Haptic Strength</div>
+          <div class="setting-desc">Tap to test motor strength on your phone</div>
+        </div>
+        <div class="seg-control" id="hapticStrengthControl">
+          <button class="seg-btn" data-str="light">Light</button>
+          <button class="seg-btn" data-str="medium">Med</button>
+          <button class="seg-btn" data-str="strong">Strong</button>
+        </div>
+      </div>
+
+      <div class="setting-item">
+        <div>
+          <div class="setting-title">Accent Theme</div>
+          <div class="setting-desc">Low-glare OLED colors</div>
+        </div>
+        <div class="swatches" id="accentSwatches">
+          <button class="swatch" data-accent="saffron" style="background:#e68a2e"></button>
+          <button class="swatch" data-accent="gold" style="background:#d4a359"></button>
+          <button class="swatch" data-accent="teal" style="background:#2dd4bf"></button>
+          <button class="swatch" data-accent="mono" style="background:#d4d4d8"></button>
+        </div>
       </div>
 
       <div class="setting-item">
@@ -907,13 +645,10 @@
           <div class="setting-title">Keep Screen Awake</div>
           <div class="setting-desc">Prevent screen lock while chanting</div>
         </div>
-        <label class="switch">
-          <input type="checkbox" id="settingWakeLock" />
-          <span class="slider"></span>
-        </label>
+        <label class="switch"><input type="checkbox" id="settingWakeLock" /><span class="slider"></span></label>
       </div>
 
-      <div style="margin-top: 18px;">
+      <div style="margin-top: 16px;">
         <div class="form-label">Backup & Restore (Offline JSON)</div>
         <div class="btn-row">
           <button class="secondary-btn" id="exportBtn">Export Backup</button>
@@ -924,31 +659,31 @@
     </div>
   </div>
 
-  <!-- Modal 4: Reset Confirmation -->
-  <div class="modal-backdrop no-count" id="resetModal">
+  <!-- Modal 5: Reset Confirmation -->
+  <div class="modal-backdrop" id="resetModal">
     <div class="sheet">
       <div class="sheet-header">
         <div class="sheet-title" id="resetModalTitle">Reset Counter</div>
-        <button class="close-btn" data-close="resetModal" aria-label="Close">&times;</button>
+        <button class="close-btn" data-close="resetModal">&times;</button>
       </div>
-      <p id="resetModalDesc" style="font-size:0.88rem; color:var(--text-secondary); line-height:1.5;"></p>
+      <p id="resetModalDesc" style="font-size:0.86rem; color:var(--text-dim); line-height:1.5;"></p>
       <div class="btn-stack">
         <button class="secondary-btn" id="resetCurrentBtn">Restart Current Mala (0 / 108)</button>
-        <button class="secondary-btn" id="resetTodayBtn">Reset Today's Count</button>
+        <button class="secondary-btn" id="resetTodayBtn">Reset Today's Progress</button>
         <button class="danger-btn" id="resetAllBtn">Reset All-Time Count</button>
       </div>
     </div>
   </div>
 
-  <!-- Modal 5: Delete Mantra Confirmation -->
-  <div class="modal-backdrop no-count" id="deleteModal">
+  <!-- Modal 6: Delete Confirmation -->
+  <div class="modal-backdrop" id="deleteModal">
     <div class="sheet">
       <div class="sheet-header">
         <div class="sheet-title">Delete Mantra?</div>
-        <button class="close-btn" data-close="deleteModal" aria-label="Close">&times;</button>
+        <button class="close-btn" data-close="deleteModal">&times;</button>
       </div>
-      <p style="font-size:0.88rem; color:var(--text-secondary); line-height:1.5;">
-        Permanently delete <strong id="deleteMantraName" style="color:var(--text-primary);"></strong> and its saved count?
+      <p style="font-size:0.86rem; color:var(--text-dim); line-height:1.5;">
+        Permanently delete <strong id="deleteMantraName" style="color:var(--text);"></strong> and its saved count?
       </p>
       <div class="btn-row">
         <button class="secondary-btn" data-close="deleteModal">Cancel</button>
@@ -960,54 +695,87 @@
   <script>
     (() => {
       const STORAGE_KEY = 'naam_jap_pwa_v1';
-      const RING_CIRCUMFERENCE = 2 * Math.PI * 142;
+      const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const DISHA_INFO = {
+        none: { label: '', deg: null },
+        east: { label: 'East • पूर्व', deg: 90 },
+        north: { label: 'North • उत्तर', deg: 0 },
+        northeast: { label: 'North-East • ईशान', deg: 45 },
+        west: { label: 'West • पश्चिम', deg: 270 },
+        south: { label: 'South • दक्षिण', deg: 180 }
+      };
 
       function getTodayDate() {
         const d = new Date();
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       }
 
+      function getAutoSessionMode() {
+        const hr = new Date().getHours();
+        return (hr >= 17 || hr < 4) ? 'night' : 'day';
+      }
+
+      function formatTime12(val) {
+        if (!val || !val.includes(':')) return '';
+        let [h, m] = val.split(':').map(Number);
+        const ampm = h >= 12 ? 'PM' : 'AM';
+        h = h % 12 || 12;
+        return `${h}:${String(m).padStart(2, '0')} ${ampm}`;
+      }
+
       function defaultState() {
         const today = getTodayDate();
         return {
           mantras: [
-            { id: 'm_radha', name: 'राधा राधा', subtitle: 'Radha Radha', currentCount: 0, completedMalas: 0, totalCount: 0, todayCount: 0, lastDate: today, malaSize: 108 },
-            { id: 'm_shiva', name: 'ॐ नमः शिवाय', subtitle: 'Om Namah Shivaya', currentCount: 0, completedMalas: 0, totalCount: 0, todayCount: 0, lastDate: today, malaSize: 108 },
-            { id: 'm_ram', name: 'श्री राम जय राम जय जय राम', subtitle: 'Shri Ram Jai Ram Jai Jai Ram', currentCount: 0, completedMalas: 0, totalCount: 0, todayCount: 0, lastDate: today, malaSize: 108 }
+            { id: 'm_radha', name: 'राधा राधा', subtitle: 'Radha Radha', disha: 'east', days: [0,1,2,3,4,5,6], timeSlot: 'both', timeNote: '', targetMalas: 1, order: 0, currentCount: 0, completedMalas: 0, totalCount: 0, todayCount: 0, todaySlots: { day: 0, night: 0 }, lastDate: today, malaSize: 108 },
+            { id: 'm_shiva', name: 'ॐ नमः शिवाय', subtitle: 'Om Namah Shivaya', disha: 'north', days: [1], timeSlot: 'day', timeNote: '06:30', targetMalas: 1, order: 1, currentCount: 0, completedMalas: 0, totalCount: 0, todayCount: 0, todaySlots: { day: 0, night: 0 }, lastDate: today, malaSize: 108 },
+            { id: 'm_ganesh', name: 'ॐ गं गणपतये नमः', subtitle: 'Om Gam Ganapataye Namah', disha: 'east', days: [3], timeSlot: 'day', timeNote: '06:30', targetMalas: 1, order: 2, currentCount: 0, completedMalas: 0, totalCount: 0, todayCount: 0, todaySlots: { day: 0, night: 0 }, lastDate: today, malaSize: 108 },
+            { id: 'm_ram', name: 'श्री राम जय राम जय जय राम', subtitle: 'Shri Ram Jai Ram Jai Jai Ram', disha: 'east', days: [0,1,2,3,4,5,6], timeSlot: 'night', timeNote: '21:00', targetMalas: 1, order: 3, currentCount: 0, completedMalas: 0, totalCount: 0, todayCount: 0, todaySlots: { day: 0, night: 0 }, lastDate: today, malaSize: 108 }
           ],
           activeMantraId: 'm_radha',
           settings: {
             haptics: true,
+            hapticStrength: 'medium', // light | medium | strong
             wakeLock: true,
             zenMode: false,
-            tapAnywhere: false,
             incognito: false,
             accent: 'saffron'
           }
         };
       }
 
-      function normalizeMantra(m) {
+      function normalizeMantra(m, idx) {
         const malaSize = Math.max(1, Number(m.malaSize) || 108);
         const totalCount = Math.max(0, Number(m.totalCount) || 0);
         const currentCount = typeof m.currentCount === 'number'
-          ? Math.min(malaSize, Math.max(0, m.currentCount))
-          : (totalCount % malaSize);
+          ? Math.min(malaSize, Math.max(0, m.currentCount)) : (totalCount % malaSize);
         const completedMalas = typeof m.completedMalas === 'number'
-          ? Math.max(0, m.completedMalas)
-          : Math.floor(totalCount / malaSize);
+          ? Math.max(0, m.completedMalas) : Math.floor(totalCount / malaSize);
+        const days = Array.isArray(m.days) && m.days.length ? m.days.map(Number) : [0,1,2,3,4,5,6];
+        const todaySlots = m.todaySlots && typeof m.todaySlots === 'object'
+          ? { day: Number(m.todaySlots.day) || 0, night: Number(m.todaySlots.night) || 0 }
+          : { day: 0, night: 0 };
+
         return {
           ...m,
+          disha: DISHA_INFO[m.disha] ? m.disha : 'none',
+          days,
+          timeSlot: ['day', 'night', 'both'].includes(m.timeSlot) ? m.timeSlot : 'both',
+          timeNote: m.timeNote || '',
+          targetMalas: Math.max(1, Number(m.targetMalas) || 1),
+          order: typeof m.order === 'number' ? m.order : idx,
           malaSize,
           totalCount,
           currentCount,
           completedMalas,
           todayCount: Math.max(0, Number(m.todayCount) || 0),
+          todaySlots,
           lastDate: m.lastDate || getTodayDate()
         };
       }
 
       let state = loadState();
+      let sessionMode = getAutoSessionMode(); // 'day' | 'night' | 'all'
       let wakeLockSentinel = null;
       let toastTimer = null;
       let pendingDeleteId = null;
@@ -1018,10 +786,11 @@
           if (!raw) return defaultState();
           const parsed = JSON.parse(raw);
           if (!Array.isArray(parsed.mantras) || parsed.mantras.length === 0) return defaultState();
+          const mantras = parsed.mantras.map(normalizeMantra).sort((a, b) => a.order - b.order);
           const merged = {
             ...defaultState(),
             ...parsed,
-            mantras: parsed.mantras.map(normalizeMantra),
+            mantras,
             settings: { ...defaultState().settings, ...(parsed.settings || {}) }
           };
           if (!merged.mantras.some(m => m.id === merged.activeMantraId)) {
@@ -1034,52 +803,85 @@
       }
 
       function saveState() {
+        state.mantras.forEach((m, i) => { m.order = i; });
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       }
 
-      function getActiveMantra() {
-        let m = state.mantras.find(item => item.id === state.activeMantraId);
-        if (!m) {
-          m = state.mantras[0];
-          state.activeMantraId = m.id;
-        }
+      function refreshDailyCounters(m) {
         const today = getTodayDate();
         if (m.lastDate !== today) {
           m.todayCount = 0;
+          m.todaySlots = { day: 0, night: 0 };
           m.lastDate = today;
           saveState();
         }
+      }
+
+      function getRoutineQueue(mode = sessionMode) {
+        if (mode === 'all') return [...state.mantras].sort((a, b) => a.order - b.order);
+        const todayDay = new Date().getDay();
+        return state.mantras
+          .filter(m => m.days.includes(todayDay) && (m.timeSlot === mode || m.timeSlot === 'both'))
+          .sort((a, b) => a.order - b.order);
+      }
+
+      function getActiveMantra() {
+        const queue = getRoutineQueue();
+        if (sessionMode !== 'all') {
+          if (queue.length === 0) return null;
+          let m = queue.find(x => x.id === state.activeMantraId);
+          if (!m) {
+            // Auto-pick first incomplete mantra in today's queue, or first in queue
+            m = queue.find(x => {
+              refreshDailyCounters(x);
+              return (x.todaySlots[sessionMode] || 0) < x.targetMalas;
+            }) || queue[0];
+            state.activeMantraId = m.id;
+            saveState();
+          }
+          refreshDailyCounters(m);
+          return m;
+        }
+
+        let m = state.mantras.find(x => x.id === state.activeMantraId) || state.mantras[0];
+        state.activeMantraId = m.id;
+        refreshDailyCounters(m);
         return m;
       }
 
-      // Cross-Platform Haptic Engine (Android Vibration API + iOS Taptic Switch)
+      // ---- Strong Cross-Platform Haptic Engine ----
       const iosHapticLabel = document.getElementById('iosHapticLabel');
 
       function triggerHaptic(type = 'tap') {
         if (!state.settings.haptics) return;
+        const str = state.settings.hapticStrength || 'medium';
+        const tapMs = str === 'strong' ? 120 : (str === 'light' ? 45 : 80);
+        const completePat = str === 'strong'
+          ? [220, 90, 220, 90, 420]
+          : (str === 'light' ? [110, 70, 160] : [180, 90, 180, 90, 320]);
+
         if (typeof navigator.vibrate === 'function') {
           try {
-            if (type === 'complete') navigator.vibrate([110, 70, 180]);
-            else if (type === 'stop') navigator.vibrate([25, 45, 25]);
-            else if (type === 'undo') navigator.vibrate(20);
-            else navigator.vibrate(35);
+            if (type === 'complete') navigator.vibrate(completePat);
+            else if (type === 'stop') navigator.vibrate([45, 55, 45]);
+            else if (type === 'undo') navigator.vibrate(35);
+            else if (type === 'align') navigator.vibrate(50);
+            else navigator.vibrate(tapMs);
             return;
           } catch {}
         }
         if (iosHapticLabel) iosHapticLabel.click();
       }
 
-      // Screen Wake Lock
+      // ---- Screen Wake Lock ----
       async function syncWakeLock() {
         const btn = document.getElementById('wakeLockBtn');
         const label = document.getElementById('wakeLockLabel');
-
         if (!('wakeLock' in navigator)) {
           btn.style.opacity = '0.45';
-          label.textContent = state.settings.incognito ? 'Screen' : 'No Lock API';
+          label.textContent = state.settings.incognito ? 'Screen' : 'No Lock';
           return;
         }
-
         if (state.settings.wakeLock) {
           try {
             if (!wakeLockSentinel) {
@@ -1093,127 +895,246 @@
             label.textContent = state.settings.incognito ? 'Screen' : 'Awake';
           }
         } else {
-          if (wakeLockSentinel) {
-            try { await wakeLockSentinel.release(); } catch {}
-            wakeLockSentinel = null;
-          }
+          if (wakeLockSentinel) { try { await wakeLockSentinel.release(); } catch {} wakeLockSentinel = null; }
           btn.classList.remove('active');
           label.textContent = state.settings.incognito ? 'Screen Off' : 'Awake Off';
         }
       }
-
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible' && state.settings.wakeLock) syncWakeLock();
       });
 
-      function showToast(message) {
-        const toast = document.getElementById('toast');
-        toast.textContent = message;
-        toast.classList.add('show');
+      function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.classList.add('show');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+        toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
       }
 
+      // ---- DOM Refs ----
       const els = {
         app: document.getElementById('app'),
         selectorLabel: document.getElementById('selectorLabel'),
+        mantraDisplay: document.getElementById('mantraDisplay'),
+        emptyRoutine: document.getElementById('emptyRoutine'),
+        emptyRoutineText: document.getElementById('emptyRoutineText'),
         mantraTitle: document.getElementById('mantraTitle'),
         mantraSubtitle: document.getElementById('mantraSubtitle'),
+        dishaBadge: document.getElementById('dishaBadge'),
+        dishaText: document.getElementById('dishaText'),
+        timeBadge: document.getElementById('timeBadge'),
         statToday: document.getElementById('statToday'),
         statMala: document.getElementById('statMala'),
         statTotal: document.getElementById('statTotal'),
-        ringProgress: document.getElementById('ringProgress'),
-        counterWrapper: document.getElementById('counterWrapper'),
-        counterBtn: document.getElementById('counterBtn'),
-        countModeLabel: document.getElementById('countModeLabel'),
-        countNumber: document.getElementById('countNumber'),
-        countSubInfo: document.getElementById('countSubInfo'),
-        nextMalaBtn: document.getElementById('nextMalaBtn'),
-        zenHint: document.getElementById('zenHint'),
+        routineStepWrap: document.getElementById('routineStepWrap'),
+        routineDayLabel: document.getElementById('routineDayLabel'),
+        stepDots: document.getElementById('stepDots'),
+        incTitle: document.getElementById('incTitle'),
+        incStepBadge: document.getElementById('incStepBadge'),
+        progressBarFill: document.getElementById('progressBarFill'),
+        touchPad: document.getElementById('touchPad'),
+        padLabel: document.getElementById('padLabel'),
+        padCount: document.getElementById('padCount'),
+        padSub: document.getElementById('padSub'),
+        padTapHint: document.getElementById('padTapHint'),
+        nextActionWrap: document.getElementById('nextActionWrap'),
+        nextActionBtn: document.getElementById('nextActionBtn'),
+        repeatMalaBtn: document.getElementById('repeatMalaBtn'),
         undoBtn: document.getElementById('undoBtn'),
         openResetBtn: document.getElementById('openResetBtn'),
         incognitoToggleBtn: document.getElementById('incognitoToggleBtn'),
         hapticToggleBtn: document.getElementById('hapticToggleBtn'),
-        zenToggleBtn: document.getElementById('zenToggleBtn'),
-        mainArea: document.getElementById('mainArea')
+        zenToggleBtn: document.getElementById('zenToggleBtn')
       };
 
-      els.ringProgress.style.strokeDasharray = `${RING_CIRCUMFERENCE}`;
-
       function render() {
+        const inc = Boolean(state.settings.incognito);
+        const queue = getRoutineQueue();
         const m = getActiveMantra();
-        const malaSize = Math.max(1, Number(m.malaSize) || 108);
-        const isAtLimit = m.currentCount >= malaSize;
-        const incognito = Boolean(state.settings.incognito);
+        const todayName = DAY_NAMES[new Date().getDay()];
 
         document.documentElement.setAttribute('data-accent', state.settings.accent);
         els.app.classList.toggle('zen-active', state.settings.zenMode);
-        els.app.classList.toggle('incognito-active', incognito);
-        document.title = incognito ? 'Quick Tally' : 'Naam Jap';
+        els.app.classList.toggle('incognito-active', inc);
+        document.title = inc ? 'Quick Tally' : 'Naam Jap';
 
-        els.selectorLabel.textContent = incognito ? 'Quick Tally' : m.name;
+        // Session switcher pills
+        document.getElementById('segDay').textContent = inc ? 'List A' : '☀ Day';
+        document.getElementById('segNight').textContent = inc ? 'List B' : '☾ Night';
+        document.getElementById('segAll').textContent = 'All';
+        document.querySelectorAll('#sessionSwitcher .seg-btn').forEach(b => {
+          b.classList.toggle('active', b.dataset.mode === sessionMode);
+        });
+
+        // Top Toggle Icons
+        els.incognitoToggleBtn.classList.toggle('active', inc);
+        els.incognitoToggleBtn.innerHTML = inc
+          ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>'
+          : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+        els.hapticToggleBtn.classList.toggle('active', state.settings.haptics);
+        els.hapticToggleBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="4" width="10" height="16" rx="2"/><path d="M3 8v8M21 8v8"/></svg>';
+        els.zenToggleBtn.classList.toggle('active', state.settings.zenMode);
+
+        // Routine Step Dots
+        if (sessionMode !== 'all' && queue.length > 0 && m) {
+          const idx = queue.findIndex(x => x.id === m.id);
+          els.routineStepWrap.style.display = 'flex';
+          els.routineDayLabel.textContent = inc
+            ? `${idx + 1} / ${queue.length}`
+            : `${todayName} • ${idx + 1}/${queue.length}`;
+          els.stepDots.innerHTML = '';
+          queue.forEach((item, i) => {
+            refreshDailyCounters(item);
+            const dot = document.createElement('span');
+            const isDone = (item.todaySlots[sessionMode] || 0) >= item.targetMalas;
+            dot.className = 'step-dot' + (i === idx ? ' current' : (isDone ? ' done' : ''));
+            els.stepDots.appendChild(dot);
+          });
+          els.incStepBadge.textContent = `Task ${idx + 1} of ${queue.length}`;
+        } else {
+          els.routineStepWrap.style.display = 'none';
+          els.incStepBadge.textContent = 'Auto-saved';
+        }
+
+        // Empty Routine State
+        if (!m) {
+          els.mantraDisplay.style.display = 'none';
+          els.emptyRoutine.classList.add('visible');
+          els.emptyRoutineText.textContent = inc
+            ? 'No items in this list.'
+            : `No mantras scheduled for ${todayName} (${sessionMode === 'day' ? 'Day' : 'Night'}).`;
+          els.selectorLabel.textContent = inc ? 'Quick Tally' : 'Mantras';
+          els.padCount.textContent = '—';
+          els.padLabel.textContent = '';
+          els.padSub.textContent = '';
+          els.progressBarFill.style.width = '0%';
+          els.nextActionWrap.classList.remove('visible');
+          return;
+        }
+
+        els.emptyRoutine.classList.remove('visible');
+        if (!inc) els.mantraDisplay.style.display = 'block';
+
+        const malaSize = Math.max(1, Number(m.malaSize) || 108);
+        const isAtLimit = m.currentCount >= malaSize;
+
+        els.selectorLabel.textContent = inc ? 'Quick Tally' : m.name;
         els.mantraTitle.textContent = m.name;
         els.mantraSubtitle.textContent = m.subtitle || '';
         els.mantraSubtitle.style.display = m.subtitle ? 'block' : 'none';
+
+        // Disha & Time badges
+        const dInfo = DISHA_INFO[m.disha] || DISHA_INFO.none;
+        if (dInfo.label) {
+          els.dishaBadge.style.display = 'inline-flex';
+          els.dishaText.textContent = dInfo.label;
+        } else {
+          els.dishaBadge.style.display = 'none';
+        }
+        if (m.timeNote) {
+          els.timeBadge.style.display = 'inline-flex';
+          els.timeBadge.textContent = `⏰ ${formatTime12(m.timeNote)}`;
+        } else {
+          els.timeBadge.style.display = 'none';
+        }
 
         els.statToday.textContent = m.todayCount.toLocaleString();
         els.statMala.textContent = m.completedMalas.toLocaleString();
         els.statTotal.textContent = m.totalCount.toLocaleString();
 
-        els.countNumber.textContent = m.currentCount.toLocaleString();
-        els.countModeLabel.textContent = isAtLimit ? 'COMPLETE' : 'BEAD';
-        els.countSubInfo.textContent = isAtLimit
-          ? `Mala Complete (${malaSize} / ${malaSize})`
-          : `of ${malaSize}`;
+        // Progress Bar & Bottom Pad
+        const pct = Math.min(100, (m.currentCount / malaSize) * 100);
+        els.progressBarFill.style.width = `${pct}%`;
+        els.touchPad.classList.toggle('complete', isAtLimit);
 
-        const progress = Math.min(1, m.currentCount / malaSize);
-        els.ringProgress.style.strokeDashoffset = `${RING_CIRCUMFERENCE * (1 - progress)}`;
-        els.counterWrapper.classList.toggle('mala-complete', isAtLimit);
+        els.padCount.textContent = m.currentCount.toLocaleString();
+        els.padLabel.textContent = isAtLimit ? 'COMPLETE' : 'BEAD';
 
-        els.nextMalaBtn.classList.toggle('visible', isAtLimit);
-        els.nextMalaBtn.textContent = incognito ? 'New Tally' : 'Start Next Mala';
-        els.zenHint.classList.toggle('visible', !isAtLimit);
-        els.zenHint.textContent = incognito
-          ? 'Dim Mode • Tap anywhere'
-          : 'Zen Mode • Tap anywhere to count';
+        const doneThisSlot = sessionMode !== 'all' ? (m.todaySlots[sessionMode] || 0) : 0;
+        if (isAtLimit) {
+          els.padSub.textContent = `Mala Complete (${malaSize} / ${malaSize})`;
+        } else if (sessionMode !== 'all' && m.targetMalas > 1) {
+          els.padSub.textContent = `of ${malaSize} • Round ${Math.min(doneThisSlot + 1, m.targetMalas)} of ${m.targetMalas}`;
+        } else {
+          els.padSub.textContent = `of ${malaSize}`;
+        }
 
-        els.undoBtn.textContent = incognito ? '−1' : '−1 Undo';
-        els.openResetBtn.textContent = incognito ? 'Clear' : 'Reset';
+        els.padTapHint.style.display = isAtLimit ? 'none' : 'block';
+        els.padTapHint.textContent = inc ? 'Tap below' : 'Tap anywhere below the line';
 
-        els.incognitoToggleBtn.classList.toggle('active', incognito);
-        els.incognitoToggleBtn.innerHTML = incognito
-          ? '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>'
-          : '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+        // Next Action Button when stopped at 108
+        if (isAtLimit) {
+          els.nextActionWrap.classList.add('visible');
+          let nextMantra = null;
+          let moreRounds = false;
+          if (sessionMode !== 'all') {
+            moreRounds = doneThisSlot < m.targetMalas;
+            if (!moreRounds) {
+              const idx = queue.findIndex(x => x.id === m.id);
+              nextMantra = queue[idx + 1] || null;
+            }
+          }
 
-        els.hapticToggleBtn.classList.toggle('active', state.settings.haptics);
-        els.hapticToggleBtn.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="4" width="10" height="16" rx="2"/><path d="M3 8v8M21 8v8"/></svg>';
+          if (moreRounds) {
+            els.nextActionBtn.textContent = inc
+              ? `Next Batch (${doneThisSlot + 1}/${m.targetMalas})`
+              : `Start Mala ${doneThisSlot + 1} of ${m.targetMalas}`;
+            els.nextActionBtn.dataset.action = 'next-mala';
+            els.repeatMalaBtn.style.display = 'none';
+          } else if (nextMantra) {
+            const nextDisha = (DISHA_INFO[nextMantra.disha] && DISHA_INFO[nextMantra.disha].label && nextMantra.disha !== m.disha)
+              ? ` (${DISHA_INFO[nextMantra.disha].label.split(' ')[0]})` : '';
+            const shortName = nextMantra.name.length > 20 ? nextMantra.name.slice(0, 20) + '…' : nextMantra.name;
+            els.nextActionBtn.textContent = inc ? 'Next Item →' : `Next → ${shortName}${nextDisha}`;
+            els.nextActionBtn.dataset.action = 'next-mantra';
+            els.nextActionBtn.dataset.nextId = nextMantra.id;
+            els.repeatMalaBtn.style.display = inc ? 'none' : 'inline-block';
+          } else if (sessionMode !== 'all') {
+            els.nextActionBtn.textContent = inc ? 'All Done • Reset' : '✓ Session Complete • New Mala';
+            els.nextActionBtn.dataset.action = 'next-mala';
+            els.repeatMalaBtn.style.display = 'none';
+          } else {
+            els.nextActionBtn.textContent = inc ? 'New Tally' : 'Start Next Mala';
+            els.nextActionBtn.dataset.action = 'next-mala';
+            els.repeatMalaBtn.style.display = 'none';
+          }
+        } else {
+          els.nextActionWrap.classList.remove('visible');
+        }
 
-        els.zenToggleBtn.classList.toggle('active', state.settings.zenMode);
-
-        document.getElementById('settingIncognito').checked = incognito;
-        document.getElementById('settingTapAnywhere').checked = state.settings.tapAnywhere;
-        document.getElementById('settingHaptics').checked = state.settings.haptics;
-        document.getElementById('settingWakeLock').checked = state.settings.wakeLock;
-        document.querySelectorAll('#accentSwatches .swatch').forEach(sw => {
-          sw.classList.toggle('active', sw.dataset.accent === state.settings.accent);
-        });
-
+        // Utility Labels
+        els.undoBtn.textContent = inc ? '−1' : '−1 Undo';
+        els.openResetBtn.textContent = inc ? 'Clear' : 'Reset';
         const wlLabel = document.getElementById('wakeLockLabel');
         if ('wakeLock' in navigator) {
           wlLabel.textContent = state.settings.wakeLock
-            ? (incognito ? 'Screen On' : 'Awake On')
-            : (incognito ? 'Screen Off' : 'Awake Off');
+            ? (inc ? 'Screen On' : 'Awake On')
+            : (inc ? 'Screen Off' : 'Awake Off');
         }
+
+        // Settings Modal Sync
+        document.getElementById('settingIncognito').checked = inc;
+        document.getElementById('settingHaptics').checked = state.settings.haptics;
+        document.getElementById('settingWakeLock').checked = state.settings.wakeLock;
+        document.querySelectorAll('#hapticStrengthControl .seg-btn').forEach(b => {
+          b.classList.toggle('active', b.dataset.str === (state.settings.hapticStrength || 'medium'));
+        });
+        document.querySelectorAll('#accentSwatches .swatch').forEach(sw => {
+          sw.classList.toggle('active', sw.dataset.accent === state.settings.accent);
+        });
       }
 
+      // ---- Core Counting ----
       function incrementCount() {
         const m = getActiveMantra();
+        if (!m) return;
         const malaSize = Math.max(1, Number(m.malaSize) || 108);
 
         if (m.currentCount >= malaSize) {
           triggerHaptic('stop');
-          els.nextMalaBtn.classList.add('pulse');
-          setTimeout(() => els.nextMalaBtn.classList.remove('pulse'), 180);
+          els.nextActionBtn.classList.add('pulse');
+          setTimeout(() => els.nextActionBtn.classList.remove('pulse'), 180);
           return;
         }
 
@@ -1222,14 +1143,18 @@
         m.todayCount += 1;
 
         const reachedLimitNow = m.currentCount >= malaSize;
-        if (reachedLimitNow) m.completedMalas += 1;
+        if (reachedLimitNow) {
+          m.completedMalas += 1;
+          const slotKey = sessionMode === 'all' ? getAutoSessionMode() : sessionMode;
+          m.todaySlots[slotKey] = (m.todaySlots[slotKey] || 0) + 1;
+        }
 
         saveState();
 
         if (reachedLimitNow) {
           triggerHaptic('complete');
-          els.counterWrapper.classList.add('mala-celebrate');
-          setTimeout(() => els.counterWrapper.classList.remove('mala-celebrate'), 1100);
+          els.touchPad.classList.add('celebrate');
+          setTimeout(() => els.touchPad.classList.remove('celebrate'), 1000);
           showToast(state.settings.incognito ? 'Limit reached' : `Mala ${m.completedMalas} Completed`);
         } else {
           triggerHaptic('tap');
@@ -1238,21 +1163,15 @@
         render();
       }
 
-      function startNextMala() {
-        const m = getActiveMantra();
-        m.currentCount = 0;
-        saveState();
-        triggerHaptic('tap');
-        render();
-        showToast(state.settings.incognito ? 'Ready' : 'New Mala Started');
-      }
-
       function undoCount() {
         const m = getActiveMantra();
+        if (!m || m.currentCount <= 0) return;
         const malaSize = Math.max(1, Number(m.malaSize) || 108);
-        if (m.currentCount <= 0) return;
-
-        if (m.currentCount === malaSize && m.completedMalas > 0) m.completedMalas -= 1;
+        if (m.currentCount === malaSize) {
+          if (m.completedMalas > 0) m.completedMalas -= 1;
+          const slotKey = sessionMode === 'all' ? getAutoSessionMode() : sessionMode;
+          if ((m.todaySlots[slotKey] || 0) > 0) m.todaySlots[slotKey] -= 1;
+        }
         m.currentCount -= 1;
         m.totalCount = Math.max(0, m.totalCount - 1);
         m.todayCount = Math.max(0, m.todayCount - 1);
@@ -1261,97 +1180,226 @@
         render();
       }
 
-      els.counterBtn.addEventListener('pointerdown', () => els.counterBtn.classList.add('pressed'));
-      els.counterBtn.addEventListener('pointerup', () => els.counterBtn.classList.remove('pressed'));
-      els.counterBtn.addEventListener('pointercancel', () => els.counterBtn.classList.remove('pressed'));
-      els.counterBtn.addEventListener('pointerleave', () => els.counterBtn.classList.remove('pressed'));
-      els.counterBtn.addEventListener('contextmenu', (e) => e.preventDefault());
-
-      els.counterBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
+      // Bottom-Half Touch Pad Events
+      els.touchPad.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button')) return;
+        els.touchPad.classList.add('pressed');
+      });
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => {
+        els.touchPad.addEventListener(ev, () => els.touchPad.classList.remove('pressed'));
+      });
+      els.touchPad.addEventListener('contextmenu', (e) => e.preventDefault());
+      els.touchPad.addEventListener('click', (e) => {
+        if (e.target.closest('button')) return;
         incrementCount();
       });
 
-      els.mainArea.addEventListener('click', (e) => {
-        if (!state.settings.zenMode && !state.settings.tapAnywhere) return;
-        if (e.target.closest('button, .no-count')) return;
-        els.counterBtn.classList.add('pressed');
-        setTimeout(() => els.counterBtn.classList.remove('pressed'), 90);
-        incrementCount();
-      });
-
-      els.nextMalaBtn.addEventListener('click', (e) => {
+      // Next Action (Next Mantra or Start Next Mala)
+      els.nextActionBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        startNextMala();
-      });
-
-      document.addEventListener('keydown', (e) => {
-        if (document.querySelector('.modal-backdrop.open')) return;
-        if (e.code === 'Space') {
-          e.preventDefault();
-          incrementCount();
+        const m = getActiveMantra();
+        if (!m) return;
+        const action = els.nextActionBtn.dataset.action;
+        if (action === 'next-mantra') {
+          const nextId = els.nextActionBtn.dataset.nextId;
+          m.currentCount = 0; // reset finished mantra cleanly for next time
+          state.activeMantraId = nextId;
+          const nextM = state.mantras.find(x => x.id === nextId);
+          if (nextM && nextM.currentCount >= nextM.malaSize) nextM.currentCount = 0;
+          saveState();
+          triggerHaptic('tap');
+          render();
+          showToast(state.settings.incognito ? 'Next item ready' : (nextM ? nextM.name : 'Next Mantra'));
+        } else {
+          m.currentCount = 0;
+          saveState();
+          triggerHaptic('tap');
+          render();
+          showToast(state.settings.incognito ? 'Ready' : 'New Mala Started');
         }
       });
 
-      els.incognitoToggleBtn.addEventListener('click', () => {
-        state.settings.incognito = !state.settings.incognito;
+      els.repeatMalaBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const m = getActiveMantra();
+        if (!m) return;
+        m.currentCount = 0;
         saveState();
-        render();
         triggerHaptic('tap');
-        showToast(state.settings.incognito ? 'Incognito Mode On' : 'Normal Mode');
+        render();
       });
 
+      // Session Mode Switcher (Day / Night / All)
+      document.querySelectorAll('#sessionSwitcher .seg-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          sessionMode = btn.dataset.mode;
+          triggerHaptic('tap');
+          render();
+        });
+      });
+
+      document.getElementById('emptySwitchAllBtn').addEventListener('click', () => {
+        sessionMode = 'all';
+        render();
+      });
+      document.getElementById('emptyAddBtn').addEventListener('click', () => openEditMantra(null));
+
+      // Spacebar support on desktop
+      document.addEventListener('keydown', (e) => {
+        if (document.querySelector('.modal-backdrop.open')) return;
+        if (e.code === 'Space') { e.preventDefault(); incrementCount(); }
+      });
+
+      // Quick Toggles
+      els.incognitoToggleBtn.addEventListener('click', () => {
+        state.settings.incognito = !state.settings.incognito;
+        saveState(); render(); triggerHaptic('tap');
+        showToast(state.settings.incognito ? 'Incognito Mode On' : 'Normal Mode');
+      });
       els.hapticToggleBtn.addEventListener('click', () => {
         state.settings.haptics = !state.settings.haptics;
         if (state.settings.haptics) triggerHaptic('tap');
-        saveState();
-        render();
+        saveState(); render();
         showToast(state.settings.haptics ? 'Haptics On' : 'Haptics Off');
       });
-
       els.zenToggleBtn.addEventListener('click', () => {
         state.settings.zenMode = !state.settings.zenMode;
-        saveState();
-        render();
-        showToast(state.settings.zenMode ? (state.settings.incognito ? 'Dim Mode On' : 'Zen Mode On') : (state.settings.incognito ? 'Dim Mode Off' : 'Zen Mode Off'));
+        saveState(); render();
+        showToast(state.settings.zenMode ? 'Zen Mode On' : 'Zen Mode Off');
       });
-
       els.undoBtn.addEventListener('click', undoCount);
-
       document.getElementById('wakeLockBtn').addEventListener('click', () => {
         state.settings.wakeLock = !state.settings.wakeLock;
-        saveState();
-        syncWakeLock();
-        render();
+        saveState(); syncWakeLock(); render();
       });
 
+      // ---- Modals Helper ----
       function openModal(id) { document.getElementById(id).classList.add('open'); }
-      function closeModal(id) { document.getElementById(id).classList.remove('open'); }
-
-      document.querySelectorAll('[data-close]').forEach(btn => {
-        btn.addEventListener('click', () => closeModal(btn.dataset.close));
+      function closeModal(id) {
+        document.getElementById(id).classList.remove('open');
+        if (id === 'compassModal') stopCompass();
+      }
+      document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => closeModal(b.dataset.close)));
+      document.querySelectorAll('.modal-backdrop').forEach(b => {
+        b.addEventListener('click', (e) => { if (e.target === b) closeModal(b.id); });
       });
 
-      document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
-        backdrop.addEventListener('click', (e) => {
-          if (e.target === backdrop) backdrop.classList.remove('open');
-        });
+      // ---- Live Disha Compass ----
+      let compassActive = false;
+      let compassTargetDeg = 90;
+      let compassTargetLabel = 'East';
+      let wasAligned = false;
+
+      function handleOrientation(e) {
+        let heading = null;
+        if (typeof e.webkitCompassHeading === 'number') {
+          heading = e.webkitCompassHeading;
+        } else if (typeof e.alpha === 'number') {
+          heading = (360 - e.alpha) % 360;
+        }
+        if (heading === null || isNaN(heading)) return;
+
+        heading = (heading + 360) % 360;
+        document.getElementById('compassRose').style.transform = `rotate(${-heading}deg)`;
+        document.getElementById('compassDeg').textContent = `${Math.round(heading)}°`;
+
+        const diff = ((compassTargetDeg - heading + 540) % 360) - 180;
+        const statusEl = document.getElementById('compassStatus');
+        if (Math.abs(diff) <= 12) {
+          statusEl.textContent = `✓ Aligned! Facing ${compassTargetLabel}`;
+          statusEl.classList.add('aligned');
+          if (!wasAligned) { wasAligned = true; triggerHaptic('align'); }
+        } else {
+          wasAligned = false;
+          statusEl.classList.remove('aligned');
+          statusEl.textContent = diff > 0
+            ? `Turn Right ${Math.round(diff)}° toward ${compassTargetLabel}`
+            : `Turn Left ${Math.round(Math.abs(diff))}° toward ${compassTargetLabel}`;
+        }
+      }
+
+      function startCompassListener() {
+        if (compassActive) return;
+        compassActive = true;
+        if ('ondeviceorientationabsolute' in window) {
+          window.addEventListener('deviceorientationabsolute', handleOrientation, true);
+        } else {
+          window.addEventListener('deviceorientation', handleOrientation, true);
+        }
+      }
+
+      function stopCompass() {
+        if (!compassActive) return;
+        compassActive = false;
+        window.removeEventListener('deviceorientationabsolute', handleOrientation, true);
+        window.removeEventListener('deviceorientation', handleOrientation, true);
+      }
+
+      els.dishaBadge.addEventListener('click', () => {
+        const m = getActiveMantra();
+        if (!m || !DISHA_INFO[m.disha] || DISHA_INFO[m.disha].deg === null) return;
+        const info = DISHA_INFO[m.disha];
+        compassTargetDeg = info.deg;
+        compassTargetLabel = info.label;
+        wasAligned = false;
+
+        document.getElementById('compassTitle').textContent = `Face ${info.label}`;
+        document.getElementById('compassTargetPin').style.transform = `rotate(${info.deg}deg)`;
+        document.getElementById('compassDeg').textContent = '--°';
+        const statusEl = document.getElementById('compassStatus');
+        statusEl.classList.remove('aligned');
+        statusEl.textContent = 'Hold phone flat to detect direction...';
+
+        const permBtn = document.getElementById('compassPermBtn');
+        if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+          permBtn.style.display = 'block';
+        } else {
+          permBtn.style.display = 'none';
+          startCompassListener();
+        }
+        openModal('compassModal');
       });
+
+      document.getElementById('compassPermBtn').addEventListener('click', async () => {
+        try {
+          const res = await DeviceOrientationEvent.requestPermission();
+          if (res === 'granted') {
+            document.getElementById('compassPermBtn').style.display = 'none';
+            startCompassListener();
+          } else {
+            document.getElementById('compassStatus').textContent = 'Compass permission denied.';
+          }
+        } catch {
+          document.getElementById('compassStatus').textContent = 'Compass sensor unavailable.';
+        }
+      });
+
+      // ---- Mantra Manager (with Sequential ↑ / ↓ Reorder) ----
+      function formatDaysShort(days) {
+        if (days.length === 7) return 'Daily';
+        return days.map(d => DAY_NAMES[d]).join(', ');
+      }
 
       function renderMantraList() {
         const list = document.getElementById('mantraList');
         list.innerHTML = '';
+        state.mantras.sort((a, b) => a.order - b.order);
 
-        state.mantras.forEach(m => {
-          const malaSize = Math.max(1, Number(m.malaSize) || 108);
+        state.mantras.forEach((m, index) => {
           const card = document.createElement('div');
           card.className = `mantra-card ${m.id === state.activeMantraId ? 'active' : ''}`;
+          const slotTxt = m.timeSlot === 'day' ? '☀ Day' : (m.timeSlot === 'night' ? '☾ Night' : 'Day & Night');
+          const dTxt = DISHA_INFO[m.disha] && DISHA_INFO[m.disha].label ? ` • ${DISHA_INFO[m.disha].label.split(' ')[0]}` : '';
+          const tTxt = m.timeNote ? ` • ${formatTime12(m.timeNote)}` : '';
+
           card.innerHTML = `
             <div class="mantra-card-info">
               <div class="mantra-card-name"></div>
-              <div class="mantra-card-meta">${m.currentCount}/${malaSize} • ${m.completedMalas} Malas • Total ${m.totalCount.toLocaleString()}</div>
+              <div class="mantra-card-meta">${formatDaysShort(m.days)} • ${slotTxt}${tTxt}${dTxt}<br/>${m.currentCount}/${m.malaSize} • ${m.completedMalas} Malas • Total ${m.totalCount.toLocaleString()}</div>
             </div>
             <div class="mantra-card-actions">
+              <button class="mini-btn up-btn" title="Move Up" ${index === 0 ? 'disabled style="opacity:.35"' : ''}>↑</button>
+              <button class="mini-btn down-btn" title="Move Down" ${index === state.mantras.length - 1 ? 'disabled style="opacity:.35"' : ''}>↓</button>
               <button class="mini-btn edit-btn">Edit</button>
               ${state.mantras.length > 1 ? '<button class="mini-btn danger del-btn">Del</button>' : ''}
             </div>
@@ -1361,14 +1409,29 @@
           card.addEventListener('click', (e) => {
             if (e.target.closest('button')) return;
             state.activeMantraId = m.id;
-            saveState();
-            render();
-            closeModal('mantraModal');
+            // If selected mantra isn't in current filtered routine, switch to All so user sees it immediately
+            if (sessionMode !== 'all' && !getRoutineQueue().some(x => x.id === m.id)) {
+              sessionMode = 'all';
+            }
+            saveState(); render(); closeModal('mantraModal');
+          });
+
+          card.querySelector('.up-btn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (index === 0) return;
+            [state.mantras[index - 1], state.mantras[index]] = [state.mantras[index], state.mantras[index - 1]];
+            saveState(); renderMantraList(); render();
+          });
+
+          card.querySelector('.down-btn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (index >= state.mantras.length - 1) return;
+            [state.mantras[index + 1], state.mantras[index]] = [state.mantras[index], state.mantras[index + 1]];
+            saveState(); renderMantraList(); render();
           });
 
           card.querySelector('.edit-btn').addEventListener('click', (e) => {
-            e.stopPropagation();
-            openEditMantra(m);
+            e.stopPropagation(); openEditMantra(m);
           });
 
           const delBtn = card.querySelector('.del-btn');
@@ -1385,25 +1448,67 @@
         });
       }
 
-      function openEditMantra(mantra = null) {
-        document.getElementById('editMantraTitle').textContent = mantra ? 'Edit Mantra' : 'New Mantra';
-        document.getElementById('editMantraId').value = mantra ? mantra.id : '';
-        document.getElementById('inputMantraName').value = mantra ? mantra.name : '';
-        document.getElementById('inputMantraSub').value = mantra ? (mantra.subtitle || '') : '';
-        document.getElementById('inputMalaSize').value = mantra ? (mantra.malaSize || 108) : 108;
-        document.getElementById('inputTotalCount').value = mantra ? mantra.totalCount : 0;
+      // Form Day & Slot Pickers
+      let formSlot = 'both';
+      let formDays = [0,1,2,3,4,5,6];
+
+      function syncFormChips() {
+        document.querySelectorAll('#slotToggle .slot-opt').forEach(b => {
+          b.classList.toggle('selected', b.dataset.slot === formSlot);
+        });
+        document.querySelectorAll('#dayChips .day-chip').forEach(b => {
+          b.classList.toggle('selected', formDays.includes(Number(b.dataset.day)));
+        });
+      }
+
+      document.querySelectorAll('#slotToggle .slot-opt').forEach(b => {
+        b.addEventListener('click', () => { formSlot = b.dataset.slot; syncFormChips(); });
+      });
+
+      document.querySelectorAll('#dayChips .day-chip').forEach(b => {
+        b.addEventListener('click', () => {
+          const d = Number(b.dataset.day);
+          if (formDays.includes(d)) {
+            if (formDays.length > 1) formDays = formDays.filter(x => x !== d);
+          } else {
+            formDays.push(d);
+            formDays.sort((a, b) => a - b);
+          }
+          syncFormChips();
+        });
+      });
+
+      document.querySelectorAll('[data-preset]').forEach(b => {
+        b.addEventListener('click', () => {
+          const p = b.dataset.preset;
+          if (p === 'all') formDays = [0,1,2,3,4,5,6];
+          else if (p === 'regular') formDays = [0,2,4,5,6];
+          else if (p === 'mon') formDays = [1];
+          else if (p === 'wed') formDays = [3];
+          syncFormChips();
+        });
+      });
+
+      function openEditMantra(m = null) {
+        document.getElementById('editMantraTitle').textContent = m ? 'Edit Mantra' : 'New Mantra';
+        document.getElementById('editMantraId').value = m ? m.id : '';
+        document.getElementById('inputMantraName').value = m ? m.name : '';
+        document.getElementById('inputMantraSub').value = m ? (m.subtitle || '') : '';
+        document.getElementById('inputDisha').value = m ? (m.disha || 'none') : 'east';
+        document.getElementById('inputTimeNote').value = m ? (m.timeNote || '') : '';
+        document.getElementById('inputMalaSize').value = m ? (m.malaSize || 108) : 108;
+        document.getElementById('inputTargetMalas').value = m ? (m.targetMalas || 1) : 1;
+        document.getElementById('inputTotalCount').value = m ? m.totalCount : 0;
+        formSlot = m ? (m.timeSlot || 'both') : (sessionMode === 'all' ? 'both' : sessionMode);
+        formDays = m ? [...m.days] : [0,1,2,3,4,5,6];
+        syncFormChips();
         openModal('editMantraModal');
       }
 
       document.getElementById('openMantrasBtn').addEventListener('click', () => {
-        if (state.settings.incognito) {
-          showToast('Exit Incognito to switch list');
-          return;
-        }
-        renderMantraList();
-        openModal('mantraModal');
+        if (state.settings.incognito) { showToast('Exit Incognito to switch list'); return; }
+        renderMantraList(); openModal('mantraModal');
       });
-
       document.getElementById('openAddMantraBtn').addEventListener('click', () => openEditMantra(null));
 
       document.getElementById('mantraForm').addEventListener('submit', (e) => {
@@ -1411,183 +1516,133 @@
         const id = document.getElementById('editMantraId').value;
         const name = document.getElementById('inputMantraName').value.trim();
         const subtitle = document.getElementById('inputMantraSub').value.trim();
+        const disha = document.getElementById('inputDisha').value;
+        const timeNote = document.getElementById('inputTimeNote').value;
         const malaSize = Math.max(1, parseInt(document.getElementById('inputMalaSize').value, 10) || 108);
+        const targetMalas = Math.max(1, parseInt(document.getElementById('inputTargetMalas').value, 10) || 1);
         const totalCount = Math.max(0, parseInt(document.getElementById('inputTotalCount').value, 10) || 0);
         if (!name) return;
 
         if (id) {
-          const existing = state.mantras.find(m => m.id === id);
-          if (existing) {
-            existing.name = name;
-            existing.subtitle = subtitle;
-            existing.malaSize = malaSize;
-            existing.totalCount = totalCount;
-            existing.currentCount = Math.min(existing.currentCount, malaSize);
+          const ex = state.mantras.find(x => x.id === id);
+          if (ex) {
+            ex.name = name; ex.subtitle = subtitle; ex.disha = disha; ex.timeNote = timeNote;
+            ex.timeSlot = formSlot; ex.days = [...formDays]; ex.malaSize = malaSize;
+            ex.targetMalas = targetMalas; ex.totalCount = totalCount;
+            ex.currentCount = Math.min(ex.currentCount, malaSize);
           }
         } else {
           const newId = 'm_' + Date.now();
           state.mantras.push({
-            id: newId,
-            name,
-            subtitle,
-            currentCount: 0,
-            completedMalas: Math.floor(totalCount / malaSize),
-            totalCount,
-            todayCount: 0,
-            lastDate: getTodayDate(),
-            malaSize
+            id: newId, name, subtitle, disha, timeNote, timeSlot: formSlot, days: [...formDays],
+            malaSize, targetMalas, order: state.mantras.length, currentCount: 0,
+            completedMalas: Math.floor(totalCount / malaSize), totalCount, todayCount: 0,
+            todaySlots: { day: 0, night: 0 }, lastDate: getTodayDate()
           });
           state.activeMantraId = newId;
         }
-
-        saveState();
-        render();
-        renderMantraList();
-        closeModal('editMantraModal');
-        closeModal('mantraModal');
+        saveState(); render(); renderMantraList();
+        closeModal('editMantraModal'); closeModal('mantraModal');
         showToast(id ? 'Mantra Updated' : 'Mantra Added');
       });
 
       document.getElementById('confirmDeleteBtn').addEventListener('click', () => {
         if (!pendingDeleteId || state.mantras.length <= 1) return;
-        state.mantras = state.mantras.filter(m => m.id !== pendingDeleteId);
+        state.mantras = state.mantras.filter(x => x.id !== pendingDeleteId);
         if (state.activeMantraId === pendingDeleteId) state.activeMantraId = state.mantras[0].id;
         pendingDeleteId = null;
-        saveState();
-        render();
-        renderMantraList();
-        closeModal('deleteModal');
+        saveState(); render(); renderMantraList(); closeModal('deleteModal');
         showToast('Mantra Deleted');
       });
 
+      // ---- Reset Modal ----
       els.openResetBtn.addEventListener('click', () => {
         const m = getActiveMantra();
+        if (!m) return;
         const inc = state.settings.incognito;
         document.getElementById('resetModalTitle').textContent = inc ? 'Clear Counter' : 'Reset Counter';
         document.getElementById('resetModalDesc').innerHTML = inc
-          ? 'Choose what you want to clear for the current tally:'
-          : `Choose what you would like to reset for <strong style="color:var(--text-primary);">${m.name.replace(/</g, '&lt;')}</strong>:`;
+          ? 'Clear the current tally count?'
+          : `Reset options for <strong style="color:var(--text);">${m.name.replace(/</g, '&lt;')}</strong>:`;
         document.getElementById('resetCurrentBtn').textContent = inc
-          ? 'Clear Current Tally'
-          : `Restart Current Mala (0 / ${m.malaSize || 108})`;
+          ? 'Clear Current Tally' : `Restart Current Mala (0 / ${m.malaSize})`;
         document.getElementById('resetTodayBtn').style.display = inc ? 'none' : 'block';
         document.getElementById('resetAllBtn').style.display = inc ? 'none' : 'block';
         openModal('resetModal');
       });
 
       document.getElementById('resetCurrentBtn').addEventListener('click', () => {
-        const m = getActiveMantra();
-        m.currentCount = 0;
-        saveState();
-        render();
-        closeModal('resetModal');
-        showToast(state.settings.incognito ? 'Cleared' : 'Current Mala restarted');
+        const m = getActiveMantra(); if (!m) return;
+        m.currentCount = 0; saveState(); render(); closeModal('resetModal');
+        showToast(state.settings.incognito ? 'Cleared' : 'Mala restarted');
       });
-
       document.getElementById('resetTodayBtn').addEventListener('click', () => {
-        const m = getActiveMantra();
-        m.todayCount = 0;
-        m.currentCount = 0;
-        saveState();
-        render();
-        closeModal('resetModal');
-        showToast("Today's count reset");
+        const m = getActiveMantra(); if (!m) return;
+        m.todayCount = 0; m.currentCount = 0; m.todaySlots = { day: 0, night: 0 };
+        saveState(); render(); closeModal('resetModal'); showToast("Today's progress reset");
       });
-
       document.getElementById('resetAllBtn').addEventListener('click', () => {
-        const m = getActiveMantra();
-        m.currentCount = 0;
-        m.completedMalas = 0;
-        m.todayCount = 0;
-        m.totalCount = 0;
-        saveState();
-        render();
-        closeModal('resetModal');
-        showToast('Counter reset to 0');
+        const m = getActiveMantra(); if (!m) return;
+        m.currentCount = 0; m.completedMalas = 0; m.todayCount = 0; m.totalCount = 0; m.todaySlots = { day: 0, night: 0 };
+        saveState(); render(); closeModal('resetModal'); showToast('Counter reset to 0');
       });
 
-      document.getElementById('openSettingsBtn').addEventListener('click', () => {
-        render();
-        openModal('settingsModal');
-      });
-
+      // ---- Settings Modal ----
+      document.getElementById('openSettingsBtn').addEventListener('click', () => { render(); openModal('settingsModal'); });
       document.getElementById('settingIncognito').addEventListener('change', (e) => {
-        state.settings.incognito = e.target.checked;
-        saveState();
-        render();
+        state.settings.incognito = e.target.checked; saveState(); render();
       });
-
-      document.querySelectorAll('#accentSwatches .swatch').forEach(sw => {
-        sw.addEventListener('click', () => {
-          state.settings.accent = sw.dataset.accent;
-          saveState();
-          render();
-        });
-      });
-
-      document.getElementById('settingTapAnywhere').addEventListener('change', (e) => {
-        state.settings.tapAnywhere = e.target.checked;
-        saveState();
-      });
-
       document.getElementById('settingHaptics').addEventListener('change', (e) => {
         state.settings.haptics = e.target.checked;
         if (state.settings.haptics) triggerHaptic('tap');
-        saveState();
-        render();
+        saveState(); render();
       });
-
+      document.querySelectorAll('#hapticStrengthControl .seg-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          state.settings.hapticStrength = b.dataset.str;
+          state.settings.haptics = true;
+          saveState(); render(); triggerHaptic('tap');
+        });
+      });
+      document.querySelectorAll('#accentSwatches .swatch').forEach(sw => {
+        sw.addEventListener('click', () => { state.settings.accent = sw.dataset.accent; saveState(); render(); });
+      });
       document.getElementById('settingWakeLock').addEventListener('change', (e) => {
-        state.settings.wakeLock = e.target.checked;
-        saveState();
-        syncWakeLock();
+        state.settings.wakeLock = e.target.checked; saveState(); syncWakeLock();
       });
 
+      // ---- Backup & Restore ----
       document.getElementById('exportBtn').addEventListener('click', () => {
         const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = url;
-        a.download = `naam-jap-backup-${getTodayDate()}.json`;
-        a.click();
-        URL.revokeObjectURL(url);
-        showToast('Backup Exported');
+        a.href = url; a.download = `naam-jap-backup-${getTodayDate()}.json`; a.click();
+        URL.revokeObjectURL(url); showToast('Backup Exported');
       });
-
       const importInput = document.getElementById('importFileInput');
       document.getElementById('importBtn').addEventListener('click', () => importInput.click());
-
       importInput.addEventListener('change', (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
+        const file = e.target.files[0]; if (!file) return;
         const reader = new FileReader();
         reader.onload = () => {
           try {
-            const imported = JSON.parse(reader.result);
-            if (!Array.isArray(imported.mantras) || imported.mantras.length === 0) throw new Error();
+            const imp = JSON.parse(reader.result);
+            if (!Array.isArray(imp.mantras) || !imp.mantras.length) throw new Error();
             state = {
-              ...defaultState(),
-              ...imported,
-              mantras: imported.mantras.map(normalizeMantra),
-              settings: { ...defaultState().settings, ...(imported.settings || {}) }
+              ...defaultState(), ...imp,
+              mantras: imp.mantras.map(normalizeMantra).sort((a, b) => a.order - b.order),
+              settings: { ...defaultState().settings, ...(imp.settings || {}) }
             };
-            saveState();
-            render();
-            syncWakeLock();
-            closeModal('settingsModal');
+            saveState(); render(); syncWakeLock(); closeModal('settingsModal');
             showToast('Backup Restored');
-          } catch {
-            showToast('Invalid backup file');
-          }
+          } catch { showToast('Invalid backup file'); }
           importInput.value = '';
         };
         reader.readAsText(file);
       });
 
       if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('./sw.js').catch(() => {});
-        });
+        window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
       }
 
       render();
